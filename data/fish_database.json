@@ -1,0 +1,2640 @@
+{
+  "species": [
+    {
+      "id": "rainbow_trout",
+      "name": "Rainbow Trout",
+      "scientific_name": "Oncorhynchus mykiss",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.4,
+      "max_kg": 4.8,
+      "min_cm": 25,
+      "max_cm": 72,
+      "base_value": 24,
+      "fight_power": 1.0,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Mist"
+      ],
+      "description": "Recognizable by the rosy iridescent stripe along its flanks and fine black spotting. Rainbow trout thrive in cool, well-oxygenated river riffles where they feed on drifting insects and small crustaceans."
+    },
+    {
+      "id": "brown_trout",
+      "name": "Brown Trout",
+      "scientific_name": "Salmo trutta",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#E8CE9C",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 0.5,
+      "max_kg": 6.2,
+      "min_cm": 28,
+      "max_cm": 78,
+      "base_value": 30,
+      "fight_power": 1.15,
+      "behavior": "steady_pull",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Mist"
+      ],
+      "description": "An alert, golden-brown salmonid adorned with dark and crimson spots ringed in pale halos. Older river browns often hold under undercut banks and sunken roots waiting to ambush passing prey."
+    },
+    {
+      "id": "brook_trout",
+      "name": "Brook Trout",
+      "scientific_name": "Salvelinus fontinalis",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#B8E3B5",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.25,
+      "max_kg": 2.4,
+      "min_cm": 20,
+      "max_cm": 52,
+      "base_value": 22,
+      "fight_power": 0.9,
+      "behavior": "surface_dasher",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "Actually a member of the char family, the brook trout displays intricate worm-like markings across its olive back and crisp white edges along its lower fins. It requires pristine, cold spring-fed streams."
+    },
+    {
+      "id": "cutthroat_trout",
+      "name": "Cutthroat Trout",
+      "scientific_name": "Oncorhynchus clarkii",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#FFD9A6",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 0.4,
+      "max_kg": 3.8,
+      "min_cm": 24,
+      "max_cm": 65,
+      "base_value": 38,
+      "fight_power": 1.1,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Named for the vivid red-orange slashes tucked beneath its lower jaw. Native to cold mountain watersheds, cutthroat trout eagerly rise to surface ripples when aquatic insects hatch."
+    },
+    {
+      "id": "smallmouth_bass",
+      "name": "Smallmouth Bass",
+      "scientific_name": "Micropterus dolomieu",
+      "biome": "emerald_river",
+      "archetype": 1,
+      "tint": "#D6C58B",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 0.5,
+      "max_kg": 4.1,
+      "min_cm": 24,
+      "max_cm": 58,
+      "base_value": 28,
+      "fight_power": 1.25,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A bronze-backed freshwater predator renowned for vigorous leaps and stubborn runs in flowing water. Smallmouth bass prefer rocky gravel shoals and clear creek currents over muddy bottoms."
+    },
+    {
+      "id": "largemouth_bass",
+      "name": "Largemouth Bass",
+      "scientific_name": "Micropterus salmoides",
+      "biome": "emerald_river",
+      "archetype": 1,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.6,
+      "max_kg": 7.5,
+      "min_cm": 28,
+      "max_cm": 72,
+      "base_value": 34,
+      "fight_power": 1.3,
+      "behavior": "surface_dasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Rain"
+      ],
+      "description": "Sporting a dark horizontal lateral band and a jaw extending past its eye, the largemouth bass ambushes prey from submerged timber and overhanging bank reeds with explosive surface strikes."
+    },
+    {
+      "id": "river_chub",
+      "name": "River Chub",
+      "scientific_name": "Nocomis micropogon",
+      "biome": "emerald_river",
+      "archetype": 3,
+      "tint": "#D9CBB4",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.15,
+      "max_kg": 0.9,
+      "min_cm": 14,
+      "max_cm": 32,
+      "base_value": 14,
+      "fight_power": 0.65,
+      "behavior": "steady_pull",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A hardy native minnow found in gravelly runs and gentle eddies. Male river chubs carry thousands of small pebbles in their mouths during spring to build protective spawning nests."
+    },
+    {
+      "id": "yellow_perch",
+      "name": "Yellow Perch",
+      "scientific_name": "Perca flavescens",
+      "biome": "emerald_river",
+      "archetype": 1,
+      "tint": "#F7E277",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.2,
+      "max_kg": 1.6,
+      "min_cm": 16,
+      "max_cm": 38,
+      "base_value": 18,
+      "fight_power": 0.75,
+      "behavior": "steady_pull",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Easily spotted by its golden flanks crossed with six to eight dark vertical bars and bright amber lower fins. Yellow perch travel in lively daytime schools along weed edges."
+    },
+    {
+      "id": "bluegill",
+      "name": "Bluegill Sunfish",
+      "scientific_name": "Lepomis macrochirus",
+      "biome": "emerald_river",
+      "archetype": 5,
+      "tint": "#8EC4E6",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.15,
+      "max_kg": 1.3,
+      "min_cm": 14,
+      "max_cm": 34,
+      "base_value": 15,
+      "fight_power": 0.7,
+      "behavior": "surface_dasher",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A deep-bodied freshwater sunfish displaying a dark blue-black ear flap and subtle turquoise sheen along the cheeks. Bluegills cruise calm coves and bridge pilings in warm daylight."
+    },
+    {
+      "id": "pumpkinseed",
+      "name": "Pumpkinseed Sunfish",
+      "scientific_name": "Lepomis gibbosus",
+      "biome": "emerald_river",
+      "archetype": 5,
+      "tint": "#F2B66D",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.15,
+      "max_kg": 1.0,
+      "min_cm": 12,
+      "max_cm": 30,
+      "base_value": 17,
+      "fight_power": 0.72,
+      "behavior": "surface_dasher",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "One of North America's most vividly patterned freshwater fish, dotted with orange, emerald, and sky-blue wavy streaks. It specializes in crushing tiny snails along sunlit creek margins."
+    },
+    {
+      "id": "channel_catfish",
+      "name": "Channel Catfish",
+      "scientific_name": "Ictalurus punctatus",
+      "biome": "emerald_river",
+      "archetype": 2,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 1.2,
+      "max_kg": 14.5,
+      "min_cm": 38,
+      "max_cm": 105,
+      "base_value": 42,
+      "fight_power": 1.45,
+      "behavior": "deep_diver",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Clear"
+      ],
+      "description": "Equipped with eight sensitive barbels covered in chemoreceptors, the channel catfish navigates murky bends effortlessly at dusk and night in search of bottom-dwelling invertebrates."
+    },
+    {
+      "id": "bullhead_catfish",
+      "name": "Brown Bullhead",
+      "scientific_name": "Ameiurus nebulosus",
+      "biome": "emerald_river",
+      "archetype": 2,
+      "tint": "#C2A17E",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.4,
+      "max_kg": 2.8,
+      "min_cm": 22,
+      "max_cm": 48,
+      "base_value": 23,
+      "fight_power": 0.95,
+      "behavior": "deep_diver",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A stocky, square-tailed catfish that thrives in slow-moving river pools and soft-bottomed backwaters. It relies heavily on scent and touch rather than sight to forage after sunset."
+    },
+    {
+      "id": "common_carp",
+      "name": "Common Carp",
+      "scientific_name": "Cyprinus carpio",
+      "biome": "emerald_river",
+      "archetype": 3,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 1.5,
+      "max_kg": 18.0,
+      "min_cm": 40,
+      "max_cm": 102,
+      "base_value": 46,
+      "fight_power": 1.55,
+      "behavior": "heavy_thrasher",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A powerful, golden-scaled bottom forager with two pairs of short mouth barbels. Common carp root gently through river silt and put up long, surging runs once hooked."
+    },
+    {
+      "id": "mirror_carp",
+      "name": "Mirror Carp",
+      "scientific_name": "Cyprinus carpio specularis",
+      "biome": "emerald_river",
+      "archetype": 3,
+      "tint": "#F5D08A",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 2.0,
+      "max_kg": 21.0,
+      "min_cm": 44,
+      "max_cm": 108,
+      "base_value": 62,
+      "fight_power": 1.65,
+      "behavior": "heavy_thrasher",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Mist"
+      ],
+      "description": "A naturally occurring genetic scale variant of the common carp displaying oversized, gleaming patches of scales along smooth leather-like flanks. Highly prized by patient freshwater anglers."
+    },
+    {
+      "id": "river_grayling",
+      "name": "Arctic Grayling",
+      "scientific_name": "Thymallus arcticus",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#B8D4F5",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 0.3,
+      "max_kg": 2.2,
+      "min_cm": 24,
+      "max_cm": 54,
+      "base_value": 48,
+      "fight_power": 1.05,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "Distinguished by a magnificent sail-like dorsal fin flecked with iridescent violet and turquoise spots. Grayling inhabit sparkling, gravel-bottomed streams with brisk currents."
+    },
+    {
+      "id": "european_chub",
+      "name": "European Chub",
+      "scientific_name": "Squalius cephalus",
+      "biome": "emerald_river",
+      "archetype": 3,
+      "tint": "#C8D1BA",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 0.6,
+      "max_kg": 4.2,
+      "min_cm": 28,
+      "max_cm": 64,
+      "base_value": 29,
+      "fight_power": 1.0,
+      "behavior": "steady_pull",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A streamlined cyprinid with large dark-edged scales and rosy anal fins. Cautious by nature, chub cruise shaded bends under overhanging willow branches watching for fallen beetles."
+    },
+    {
+      "id": "river_barbel",
+      "name": "River Barbel",
+      "scientific_name": "Barbus barbus",
+      "biome": "emerald_river",
+      "archetype": 3,
+      "tint": "#D9C38C",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 1.0,
+      "max_kg": 8.5,
+      "min_cm": 36,
+      "max_cm": 86,
+      "base_value": 56,
+      "fight_power": 1.6,
+      "behavior": "deep_diver",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "Built like a living torpedo with a flattened belly and four fleshy barbels to hug fast riverbeds. Barbel are celebrated for relentless deep-water power in brisk currents."
+    },
+    {
+      "id": "american_eel",
+      "name": "American Eel",
+      "scientific_name": "Anguilla rostrata",
+      "biome": "emerald_river",
+      "archetype": 7,
+      "tint": "#FFFFFF",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 0.5,
+      "max_kg": 4.5,
+      "min_cm": 45,
+      "max_cm": 118,
+      "base_value": 52,
+      "fight_power": 1.35,
+      "behavior": "deep_diver",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Rain",
+        "Overcast",
+        "Mist"
+      ],
+      "description": "A catadromous traveler born in the distant Sargasso Sea that migrates thousands of kilometers up freshwater rivers to mature. It slips quietly among sunken river stones after dark."
+    },
+    {
+      "id": "white_sucker",
+      "name": "White Sucker",
+      "scientific_name": "Catostomus commersonii",
+      "biome": "emerald_river",
+      "archetype": 3,
+      "tint": "#D4D9CC",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.4,
+      "max_kg": 3.0,
+      "min_cm": 26,
+      "max_cm": 56,
+      "base_value": 20,
+      "fight_power": 0.85,
+      "behavior": "steady_pull",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Clear"
+      ],
+      "description": "A slender bottom-feeder with a downward-facing mouth designed for grazing algae and aquatic larvae from submerged cobbles. It plays an essential role in healthy river food webs."
+    },
+    {
+      "id": "rock_bass",
+      "name": "Rock Bass",
+      "scientific_name": "Ambloplites rupestris",
+      "biome": "emerald_river",
+      "archetype": 1,
+      "tint": "#C2AE88",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 0.2,
+      "max_kg": 1.4,
+      "min_cm": 15,
+      "max_cm": 33,
+      "base_value": 21,
+      "fight_power": 0.8,
+      "behavior": "steady_pull",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Recognized by its glowing ruby-red iris and mottled olive-bronze scales. Rock bass shelter beside submerged bridge abutments and limestone ledges in clear streams."
+    },
+    {
+      "id": "freshwater_drum",
+      "name": "Freshwater Drum",
+      "scientific_name": "Aplodinotus grunniens",
+      "biome": "emerald_river",
+      "archetype": 5,
+      "tint": "#CBD4DC",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 1.2,
+      "max_kg": 12.0,
+      "min_cm": 35,
+      "max_cm": 88,
+      "base_value": 54,
+      "fight_power": 1.5,
+      "behavior": "heavy_thrasher",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Noon",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "The only strictly freshwater member of the croaker family, capable of producing a low resonant drumming sound by vibrating specialized muscles against its swim bladder."
+    },
+    {
+      "id": "golden_trout",
+      "name": "Golden Trout",
+      "scientific_name": "Oncorhynchus aguabonita",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#FFD25E",
+      "rarity": "Rare",
+      "depth_zone": "Mid",
+      "min_kg": 0.3,
+      "max_kg": 2.6,
+      "min_cm": 22,
+      "max_cm": 56,
+      "base_value": 115,
+      "fight_power": 1.35,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "Native to high-elevation clear streams, this radiant trout gleams with sunlit amber sides, scarlet belly bands, and bold dark oval parr marks that persist into adulthood."
+    },
+    {
+      "id": "flathead_catfish",
+      "name": "Flathead Catfish",
+      "scientific_name": "Pylodictis olivaris",
+      "biome": "emerald_river",
+      "archetype": 2,
+      "tint": "#C49E66",
+      "rarity": "Rare",
+      "depth_zone": "Deep",
+      "min_kg": 3.5,
+      "max_kg": 28.0,
+      "min_cm": 55,
+      "max_cm": 132,
+      "base_value": 145,
+      "fight_power": 1.95,
+      "behavior": "heavy_thrasher",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Rain",
+        "Overcast"
+      ],
+      "description": "A solitary ambush giant with a broad, flattened head and mottled olive-gold camouflage. Flatheads rest in deep logjams by day and patrol river channels under cover of darkness."
+    },
+    {
+      "id": "atlantic_salmon",
+      "name": "Atlantic Salmon",
+      "scientific_name": "Salmo salar",
+      "biome": "emerald_river",
+      "archetype": 0,
+      "tint": "#C7E2F2",
+      "rarity": "Legendary",
+      "depth_zone": "Mid",
+      "min_kg": 3.0,
+      "max_kg": 22.0,
+      "min_cm": 62,
+      "max_cm": 128,
+      "base_value": 220,
+      "fight_power": 2.2,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Rain",
+        "Mist",
+        "Overcast"
+      ],
+      "description": "A silver-flanked migratory marvel that journeys from open ocean feeding grounds back to its natal freshwater river. Celebrated for breathtaking aerial leaps and tireless upstream runs."
+    },
+    {
+      "id": "lake_trout",
+      "name": "Lake Trout",
+      "scientific_name": "Salvelinus namaycush",
+      "biome": "misty_lake",
+      "archetype": 0,
+      "tint": "#9EB8C4",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 1.5,
+      "max_kg": 16.0,
+      "min_cm": 44,
+      "max_cm": 108,
+      "base_value": 68,
+      "fight_power": 1.65,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Overcast",
+        "Clear"
+      ],
+      "description": "A cold-water char inhabiting the deepest oxygenated basins of glacial pine lakes. Marked with pale cream spots across slate-green flanks, lake trout can live for several decades."
+    },
+    {
+      "id": "northern_pike",
+      "name": "Northern Pike",
+      "scientific_name": "Esox lucius",
+      "biome": "misty_lake",
+      "archetype": 4,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 1.8,
+      "max_kg": 17.5,
+      "min_cm": 52,
+      "max_cm": 125,
+      "base_value": 76,
+      "fight_power": 1.8,
+      "behavior": "surface_dasher",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Mist",
+        "Clear"
+      ],
+      "description": "An elongated ambush hunter with a duck-bill snout and bean-shaped pale markings across emerald sides. Pike burst from submerged weed beds at astonishing acceleration."
+    },
+    {
+      "id": "walleye",
+      "name": "Walleye",
+      "scientific_name": "Sander vitreus",
+      "biome": "misty_lake",
+      "archetype": 4,
+      "tint": "#E6D28C",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.8,
+      "max_kg": 7.2,
+      "min_cm": 34,
+      "max_cm": 82,
+      "base_value": 62,
+      "fight_power": 1.45,
+      "behavior": "deep_diver",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Dusk",
+        "Night",
+        "Morning"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Mist",
+        "Rain"
+      ],
+      "description": "Named for its pearlescent light-gathering tapetum lucidum eye layer, which gives the walleye superior vision in dim twilight and misty lake waters while hunting along rocky drop-offs."
+    },
+    {
+      "id": "black_crappie",
+      "name": "Black Crappie",
+      "scientific_name": "Pomoxis nigromaculatus",
+      "biome": "misty_lake",
+      "archetype": 5,
+      "tint": "#B7C9C4",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.25,
+      "max_kg": 1.9,
+      "min_cm": 18,
+      "max_cm": 42,
+      "base_value": 40,
+      "fight_power": 1.0,
+      "behavior": "steady_pull",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "A silvery-green panfish speckled with irregular charcoal blotches. Black crappie gather near fallen lakeside pine branches and suspended brush piles during calm mornings."
+    },
+    {
+      "id": "white_crappie",
+      "name": "White Crappie",
+      "scientific_name": "Pomoxis annularis",
+      "biome": "misty_lake",
+      "archetype": 5,
+      "tint": "#D9E4E0",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.25,
+      "max_kg": 1.8,
+      "min_cm": 18,
+      "max_cm": 40,
+      "base_value": 38,
+      "fight_power": 0.95,
+      "behavior": "steady_pull",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Slightly more streamlined than its darker cousin, the white crappie shows faint vertical bars along translucent silver sides and favors open misty coves."
+    },
+    {
+      "id": "lake_whitefish",
+      "name": "Lake Whitefish",
+      "scientific_name": "Coregonus clupeaformis",
+      "biome": "misty_lake",
+      "archetype": 0,
+      "tint": "#DCE8F0",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.8,
+      "max_kg": 5.4,
+      "min_cm": 34,
+      "max_cm": 68,
+      "base_value": 52,
+      "fight_power": 1.3,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Clear"
+      ],
+      "description": "A bright silver salmonid with an adipose fin and forked tail that cruises deep rocky lake basins feeding on freshwater shrimp and benthic mollusks."
+    },
+    {
+      "id": "kokanee_salmon",
+      "name": "Kokanee Salmon",
+      "scientific_name": "Oncorhynchus nerka",
+      "biome": "misty_lake",
+      "archetype": 0,
+      "tint": "#E8A6A6",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 0.4,
+      "max_kg": 2.5,
+      "min_cm": 25,
+      "max_cm": 52,
+      "base_value": 74,
+      "fight_power": 1.4,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "A landlocked form of sockeye salmon that spends its entire life cycle in cold alpine lakes. Feeding primarily on pelagic zooplankton, kokanee roam mid-water thermoclines in shimmering schools."
+    },
+    {
+      "id": "yellow_bullhead",
+      "name": "Yellow Bullhead",
+      "scientific_name": "Ameiurus natalis",
+      "biome": "misty_lake",
+      "archetype": 2,
+      "tint": "#E3CC78",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.4,
+      "max_kg": 2.4,
+      "min_cm": 22,
+      "max_cm": 46,
+      "base_value": 44,
+      "fight_power": 1.1,
+      "behavior": "deep_diver",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Rain",
+        "Overcast"
+      ],
+      "description": "Distinguished from other bullheads by its bright white chin barbels and warm olive-yellow sides. It explores calm vegetated lake bays under night skies."
+    },
+    {
+      "id": "burbot",
+      "name": "Alpine Burbot",
+      "scientific_name": "Lota lota",
+      "biome": "misty_lake",
+      "archetype": 7,
+      "tint": "#B59C72",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 1.0,
+      "max_kg": 9.5,
+      "min_cm": 40,
+      "max_cm": 94,
+      "base_value": 88,
+      "fight_power": 1.65,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Rain",
+        "Overcast"
+      ],
+      "description": "The world's only strictly freshwater member of the cod family, sporting a single chin barbel and mottled amber-brown camouflage. Burbot thrive in chilly lake depths."
+    },
+    {
+      "id": "chain_pickerel",
+      "name": "Chain Pickerel",
+      "scientific_name": "Esox niger",
+      "biome": "misty_lake",
+      "archetype": 4,
+      "tint": "#C5D99A",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.6,
+      "max_kg": 3.6,
+      "min_cm": 36,
+      "max_cm": 72,
+      "base_value": 48,
+      "fight_power": 1.3,
+      "behavior": "surface_dasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Bearing an intricate dark chain-link pattern over olive-green flanks and a bold dark teardrop beneath its eye, this agile ambush fish darts out of lily pads and submerged timber."
+    },
+    {
+      "id": "european_perch",
+      "name": "Alpine Perch",
+      "scientific_name": "Perca fluviatilis",
+      "biome": "misty_lake",
+      "archetype": 1,
+      "tint": "#D9E089",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.3,
+      "max_kg": 2.6,
+      "min_cm": 18,
+      "max_cm": 48,
+      "base_value": 46,
+      "fight_power": 1.15,
+      "behavior": "steady_pull",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A bold striped predator with fiery vermilion-orange pelvic and tail fins. Larger perch leave the school to stalk minnows along rocky lakeside ledges."
+    },
+    {
+      "id": "tench",
+      "name": "Emerald Tench",
+      "scientific_name": "Tinca tinca",
+      "biome": "misty_lake",
+      "archetype": 3,
+      "tint": "#8AB37D",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 0.8,
+      "max_kg": 5.2,
+      "min_cm": 28,
+      "max_cm": 62,
+      "base_value": 72,
+      "fight_power": 1.45,
+      "behavior": "steady_pull",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Overcast"
+      ],
+      "description": "Clad in tiny olive-emerald scales with a silky sheen and distinctive crimson-orange eyes. Tench announce their presence in quiet bays by sending fine strings of bubbles to the surface."
+    },
+    {
+      "id": "common_bream",
+      "name": "Lake Bream",
+      "scientific_name": "Abramis brama",
+      "biome": "misty_lake",
+      "archetype": 5,
+      "tint": "#B8B09C",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 0.7,
+      "max_kg": 5.8,
+      "min_cm": 30,
+      "max_cm": 68,
+      "base_value": 45,
+      "fight_power": 1.1,
+      "behavior": "steady_pull",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Mist"
+      ],
+      "description": "A deep-bodied bronze-silver cyprinid that grazes in peaceful shoals over soft lake beds. Its protrusible mouth acts like a gentle vacuum for aquatic larvae."
+    },
+    {
+      "id": "zander",
+      "name": "Zander",
+      "scientific_name": "Sander lucioperca",
+      "biome": "misty_lake",
+      "archetype": 4,
+      "tint": "#BFCAD1",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 1.5,
+      "max_kg": 12.5,
+      "min_cm": 45,
+      "max_cm": 102,
+      "base_value": 96,
+      "fight_power": 1.85,
+      "behavior": "deep_diver",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Mist"
+      ],
+      "description": "A sleek Eurasian cousin of the walleye featuring translucent glassy eyes and razor-sharp canine teeth. Zander patrol deep rocky drop-offs in low light."
+    },
+    {
+      "id": "muskellunge",
+      "name": "Muskellunge",
+      "scientific_name": "Esox masquinongy",
+      "biome": "misty_lake",
+      "archetype": 4,
+      "tint": "#B5C49E",
+      "rarity": "Rare",
+      "depth_zone": "Mid",
+      "min_kg": 4.5,
+      "max_kg": 26.0,
+      "min_cm": 76,
+      "max_cm": 142,
+      "base_value": 195,
+      "fight_power": 2.35,
+      "behavior": "heavy_thrasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Mist"
+      ],
+      "description": "Known as the fish of ten thousand casts, the muskellunge is the largest apex predator of northern pine lakes. It often follows lures right to the boat hull before striking."
+    },
+    {
+      "id": "arctic_char",
+      "name": "Arctic Char",
+      "scientific_name": "Salvelinus alpinus",
+      "biome": "misty_lake",
+      "archetype": 0,
+      "tint": "#F0A88A",
+      "rarity": "Rare",
+      "depth_zone": "Deep",
+      "min_kg": 1.2,
+      "max_kg": 9.8,
+      "min_cm": 38,
+      "max_cm": 86,
+      "base_value": 165,
+      "fight_power": 1.9,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Clear"
+      ],
+      "description": "Among the northernmost freshwater fishes on Earth, glowing with sunset-coral bellies and pale pink spotting along steel-blue backs in icy glacial depths."
+    },
+    {
+      "id": "bowfin",
+      "name": "Bowfin",
+      "scientific_name": "Amia calva",
+      "biome": "misty_lake",
+      "archetype": 7,
+      "tint": "#9DB087",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 1.2,
+      "max_kg": 7.8,
+      "min_cm": 45,
+      "max_cm": 88,
+      "base_value": 84,
+      "fight_power": 1.7,
+      "behavior": "heavy_thrasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Noon",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A living relic whose lineage dates back to the Jurassic era, identifiable by its undulating ribbon-like dorsal fin and dark spot near the tail base. It can gulp surface air when oxygen dips."
+    },
+    {
+      "id": "longnose_gar",
+      "name": "Longnose Gar",
+      "scientific_name": "Lepisosteus osseus",
+      "biome": "misty_lake",
+      "archetype": 4,
+      "tint": "#CFC9A3",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 1.8,
+      "max_kg": 14.0,
+      "min_cm": 65,
+      "max_cm": 148,
+      "base_value": 92,
+      "fight_power": 1.75,
+      "behavior": "surface_dasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Armored in interlocking diamond-shaped ganoid scales and armed with a slender needle-toothed beak. Longnose gar bask lazily just beneath calm sunlit lake surfaces."
+    },
+    {
+      "id": "silver_carp",
+      "name": "Silver Carp",
+      "scientific_name": "Hypophthalmichthys molitrix",
+      "biome": "misty_lake",
+      "archetype": 3,
+      "tint": "#DCE3E8",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 1.5,
+      "max_kg": 15.0,
+      "min_cm": 42,
+      "max_cm": 98,
+      "base_value": 56,
+      "fight_power": 1.5,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A bright silver filter-feeding carp that cruises upper lake columns straining microscopic plankton. Easily startled by boat wakes, it can leap high above the water."
+    },
+    {
+      "id": "koi_carp",
+      "name": "Nishikigoi Carp",
+      "scientific_name": "Cyprinus rubrofuscus",
+      "biome": "misty_lake",
+      "archetype": 3,
+      "tint": "#FFB37A",
+      "rarity": "Rare",
+      "depth_zone": "Shallow",
+      "min_kg": 1.2,
+      "max_kg": 11.5,
+      "min_cm": 36,
+      "max_cm": 88,
+      "base_value": 175,
+      "fight_power": 1.6,
+      "behavior": "steady_pull",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "An ornamental domesticated carp showcasing vivid calico patterns of vermilion, ivory, and deep ink. Thriving in tranquil alpine coves, every specimen bears unique natural brushwork."
+    },
+    {
+      "id": "splake",
+      "name": "Splake Trout",
+      "scientific_name": "Salvelinus fontinalis x namaycush",
+      "biome": "misty_lake",
+      "archetype": 0,
+      "tint": "#B8D6C7",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 0.8,
+      "max_kg": 6.4,
+      "min_cm": 32,
+      "max_cm": 74,
+      "base_value": 82,
+      "fight_power": 1.55,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Overcast"
+      ],
+      "description": "A vigorous natural-biology hybrid of brook trout and lake trout combining rapid growth with deep-water cold tolerance and bright speckled flanks."
+    },
+    {
+      "id": "white_bass",
+      "name": "White Bass",
+      "scientific_name": "Morone chrysops",
+      "biome": "misty_lake",
+      "archetype": 1,
+      "tint": "#D8E4ED",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.4,
+      "max_kg": 2.4,
+      "min_cm": 22,
+      "max_cm": 44,
+      "base_value": 42,
+      "fight_power": 1.15,
+      "behavior": "surface_dasher",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A sleek silvery temperate bass lined with neat charcoal stripes. White bass chase shad schools into boiling surface frenzies beneath circling lake birds."
+    },
+    {
+      "id": "freshwater_eel_lake",
+      "name": "European Lake Eel",
+      "scientific_name": "Anguilla anguilla",
+      "biome": "misty_lake",
+      "archetype": 7,
+      "tint": "#B5C29E",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 0.6,
+      "max_kg": 5.2,
+      "min_cm": 48,
+      "max_cm": 112,
+      "base_value": 80,
+      "fight_power": 1.5,
+      "behavior": "deep_diver",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Night",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Rain",
+        "Mist"
+      ],
+      "description": "A secretive nocturnal navigator that shelters beneath sunken timber and glacial boulders during daylight before gliding silently across the lake floor at night."
+    },
+    {
+      "id": "lake_sturgeon",
+      "name": "Lake Sturgeon",
+      "scientific_name": "Acipenser fulvescens",
+      "biome": "misty_lake",
+      "archetype": 2,
+      "tint": "#8FA3AD",
+      "rarity": "Legendary",
+      "depth_zone": "Deep",
+      "min_kg": 12.0,
+      "max_kg": 68.0,
+      "min_cm": 110,
+      "max_cm": 210,
+      "base_value": 340,
+      "fight_power": 2.75,
+      "behavior": "heavy_thrasher",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Rain",
+        "Overcast"
+      ],
+      "description": "An ancient armored giant clad in five rows of bony scutes with four sensitive barbels trailing ahead of its mouth. Lake sturgeon can live over a century in deep freshwater basins."
+    },
+    {
+      "id": "barramundi",
+      "name": "Barramundi",
+      "scientific_name": "Lates calcarifer",
+      "biome": "mangrove_estuary",
+      "archetype": 1,
+      "tint": "#CFD9D6",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 1.8,
+      "max_kg": 22.0,
+      "min_cm": 48,
+      "max_cm": 128,
+      "base_value": 118,
+      "fight_power": 2.1,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Clear"
+      ],
+      "description": "A famed silver-scaled estuarine ambush predator with concave forehead and glowing amber eyes. Barramundi patrol shaded mangrove root tangles and explode skyward when hooked."
+    },
+    {
+      "id": "common_snook",
+      "name": "Common Snook",
+      "scientific_name": "Centropomus undecimalis",
+      "biome": "mangrove_estuary",
+      "archetype": 4,
+      "tint": "#E0DFC8",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 1.5,
+      "max_kg": 16.0,
+      "min_cm": 45,
+      "max_cm": 115,
+      "base_value": 112,
+      "fight_power": 2.0,
+      "behavior": "surface_dasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Unmistakable for the razor-sharp black lateral stripe running from gill to tail across shimmering silver sides. Snook stack along tidal mangrove channels waiting for outgoing currents."
+    },
+    {
+      "id": "mangrove_jack",
+      "name": "Mangrove Red Snapper",
+      "scientific_name": "Lutjanus argentimaculatus",
+      "biome": "mangrove_estuary",
+      "archetype": 5,
+      "tint": "#E07B67",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 1.0,
+      "max_kg": 9.5,
+      "min_cm": 32,
+      "max_cm": 84,
+      "base_value": 106,
+      "fight_power": 2.05,
+      "behavior": "deep_diver",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A bronze-crimson reef and estuary fighter notorious for ferocious initial runs straight back into gnarled mangrove roots. Juveniles mature in brackish creeks before migrating offshore."
+    },
+    {
+      "id": "red_drum",
+      "name": "Red Drum",
+      "scientific_name": "Sciaenops ocellatus",
+      "biome": "mangrove_estuary",
+      "archetype": 5,
+      "tint": "#E6A26E",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 1.5,
+      "max_kg": 20.0,
+      "min_cm": 42,
+      "max_cm": 118,
+      "base_value": 115,
+      "fight_power": 2.1,
+      "behavior": "heavy_thrasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Burnished in warm copper-gold tones with one or more distinct black eyespots near its tail base that confuse predators. Red drum cruise shallow estuarine flats searching for crabs."
+    },
+    {
+      "id": "spotted_seatrout",
+      "name": "Spotted Seatrout",
+      "scientific_name": "Cynoscion nebulosus",
+      "biome": "mangrove_estuary",
+      "archetype": 0,
+      "tint": "#CBDCE0",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.6,
+      "max_kg": 5.4,
+      "min_cm": 30,
+      "max_cm": 74,
+      "base_value": 88,
+      "fight_power": 1.55,
+      "behavior": "surface_dasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist"
+      ],
+      "description": "Despite its name, a member of the drum family adorned with crisp dark spots across its upper back and tail fin. It hunts shrimp over estuarine seagrass meadows."
+    },
+    {
+      "id": "archerfish",
+      "name": "Banded Archerfish",
+      "scientific_name": "Toxotes jaculatrix",
+      "biome": "mangrove_estuary",
+      "archetype": 9,
+      "tint": "#E3DFB8",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 0.15,
+      "max_kg": 0.9,
+      "min_cm": 14,
+      "max_cm": 28,
+      "base_value": 128,
+      "fight_power": 1.25,
+      "behavior": "surface_dasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A remarkable brackish sharpshooter capable of compressing its gill covers to fire precise jets of water at insects perched on overhanging mangrove leaves up to two meters above."
+    },
+    {
+      "id": "mudskipper_giant",
+      "name": "Giant Mudskipper",
+      "scientific_name": "Periophthalmodon schlosseri",
+      "biome": "mangrove_estuary",
+      "archetype": 7,
+      "tint": "#9E9B72",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 0.15,
+      "max_kg": 0.7,
+      "min_cm": 15,
+      "max_cm": 27,
+      "base_value": 118,
+      "fight_power": 1.1,
+      "behavior": "surface_dasher",
+      "best_lure": "earthworm",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Rain"
+      ],
+      "description": "An amphibious estuarine goby with high periscope eyes and muscular pectoral fins used to hop across exposed mangrove mudflats at low tide while breathing through moist skin."
+    },
+    {
+      "id": "estuarine_flounder",
+      "name": "Southern Flounder",
+      "scientific_name": "Paralichthys lethostigma",
+      "biome": "mangrove_estuary",
+      "archetype": 6,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.6,
+      "max_kg": 5.8,
+      "min_cm": 28,
+      "max_cm": 68,
+      "base_value": 96,
+      "fight_power": 1.5,
+      "behavior": "deep_diver",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Clear"
+      ],
+      "description": "A master of estuarine camouflage whose eyes both migrate to the left side of its head during development. It buries itself flush in sandy channel bottoms awaiting passing prey."
+    },
+    {
+      "id": "black_drum",
+      "name": "Black Drum",
+      "scientific_name": "Pogonias cromis",
+      "biome": "mangrove_estuary",
+      "archetype": 5,
+      "tint": "#9AA3AB",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 2.0,
+      "max_kg": 28.0,
+      "min_cm": 44,
+      "max_cm": 125,
+      "base_value": 124,
+      "fight_power": 2.2,
+      "behavior": "heavy_thrasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Noon",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "Equipped with heavy pavement-like pharyngeal teeth capable of crushing oysters and clams effortlessly. Chin barbels help it feel for shellfish across murky estuary beds."
+    },
+    {
+      "id": "sheepshead",
+      "name": "Sheepshead Bream",
+      "scientific_name": "Archosargus probatocephalus",
+      "biome": "mangrove_estuary",
+      "archetype": 5,
+      "tint": "#C7CED1",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 0.8,
+      "max_kg": 7.2,
+      "min_cm": 26,
+      "max_cm": 66,
+      "base_value": 94,
+      "fight_power": 1.65,
+      "behavior": "deep_diver",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Boldly banded in five to six charcoal vertical stripes with blunt human-like incisor teeth specialized for nibbling barnacles right off weathered wooden dock pilings."
+    },
+    {
+      "id": "striped_mullet",
+      "name": "Striped Mullet",
+      "scientific_name": "Mugil cephalus",
+      "biome": "mangrove_estuary",
+      "archetype": 0,
+      "tint": "#CFD6DB",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.4,
+      "max_kg": 3.2,
+      "min_cm": 25,
+      "max_cm": 58,
+      "base_value": 74,
+      "fight_power": 1.25,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "A sleek silvery coastal schooling fish known for sudden joyous leaps clear of calm estuary water. Mullet graze organic detritus and micro-algae along tidal flats."
+    },
+    {
+      "id": "tarpon",
+      "name": "Atlantic Tarpon",
+      "scientific_name": "Megalops atlanticus",
+      "biome": "mangrove_estuary",
+      "archetype": 8,
+      "tint": "#E3EEF5",
+      "rarity": "Rare",
+      "depth_zone": "Mid",
+      "min_kg": 8.0,
+      "max_kg": 65.0,
+      "min_cm": 95,
+      "max_cm": 215,
+      "base_value": 285,
+      "fight_power": 2.9,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Mist"
+      ],
+      "description": "Armored in plate-sized mirror-silver scales and nicknamed the Silver King. Tarpon roll at the surface to gulp air into a specialized swim bladder and leap dramatically during battle."
+    },
+    {
+      "id": "gafftopsail_catfish",
+      "name": "Gafftopsail Catfish",
+      "scientific_name": "Bagre marinus",
+      "biome": "mangrove_estuary",
+      "archetype": 2,
+      "tint": "#A6BCC9",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.8,
+      "max_kg": 4.5,
+      "min_cm": 34,
+      "max_cm": 68,
+      "base_value": 86,
+      "fight_power": 1.55,
+      "behavior": "deep_diver",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A sleek steel-blue marine catfish recognized by the long ribbon-like filament streaming from its dorsal fin. It cruises tidal channels in loose feeding groups."
+    },
+    {
+      "id": "milkfish",
+      "name": "Milkfish",
+      "scientific_name": "Chanos chanos",
+      "biome": "mangrove_estuary",
+      "archetype": 8,
+      "tint": "#DCE9F0",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 1.5,
+      "max_kg": 12.0,
+      "min_cm": 48,
+      "max_cm": 118,
+      "base_value": 134,
+      "fight_power": 2.05,
+      "behavior": "surface_dasher",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "A streamlined, deeply forked-tail coastal cruiser possessing extraordinary speed and endurance. Milkfish feed on benthic algae mats and dart cleanly through brackish channels."
+    },
+    {
+      "id": "threadfin_salmon",
+      "name": "King Threadfin",
+      "scientific_name": "Polydactylus macrochir",
+      "biome": "mangrove_estuary",
+      "archetype": 0,
+      "tint": "#E0D1B4",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 1.8,
+      "max_kg": 16.0,
+      "min_cm": 48,
+      "max_cm": 122,
+      "base_value": 148,
+      "fight_power": 2.15,
+      "behavior": "steady_pull",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Mist"
+      ],
+      "description": "Equipped with five delicate whisker-like pectoral filaments that sweep muddy tidal bottoms like fingertips to locate burrowing prawns and small crabs in zero visibility."
+    },
+    {
+      "id": "brackish_scat",
+      "name": "Spotted Scat",
+      "scientific_name": "Scatophagus argus",
+      "biome": "mangrove_estuary",
+      "archetype": 9,
+      "tint": "#D9C893",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.25,
+      "max_kg": 1.6,
+      "min_cm": 15,
+      "max_cm": 34,
+      "base_value": 82,
+      "fight_power": 1.2,
+      "behavior": "steady_pull",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A compressed silvery-gold estuarine fish dotted with bold dark spots. Spotted scats glide around mangrove pilings grazing coastal algae and organic tidbits."
+    },
+    {
+      "id": "mono_fish",
+      "name": "Silver Moony",
+      "scientific_name": "Monodactylus argenteus",
+      "biome": "mangrove_estuary",
+      "archetype": 9,
+      "tint": "#DFEAF0",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.2,
+      "max_kg": 1.1,
+      "min_cm": 14,
+      "max_cm": 26,
+      "base_value": 78,
+      "fight_power": 1.15,
+      "behavior": "surface_dasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Shaped like a shimmering silver diamond trimmed in pale gold fins, silver moonies weave in tight synchronized schools among dappled mangrove roots."
+    },
+    {
+      "id": "estuary_stingray",
+      "name": "Estuary Whipray",
+      "scientific_name": "Urogymnus polylepis",
+      "biome": "mangrove_estuary",
+      "archetype": 6,
+      "tint": "#B09D82",
+      "rarity": "Rare",
+      "depth_zone": "Deep",
+      "min_kg": 5.0,
+      "max_kg": 42.0,
+      "min_cm": 65,
+      "max_cm": 165,
+      "base_value": 245,
+      "fight_power": 2.65,
+      "behavior": "heavy_thrasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Noon",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A broad, graceful cartilaginous ray that undulates smoothly over sandy estuarine floors, using electroreceptors around its snout to detect buried bivalves and crustaceans."
+    },
+    {
+      "id": "ladyfish",
+      "name": "Ladyfish",
+      "scientific_name": "Elops saurus",
+      "biome": "mangrove_estuary",
+      "archetype": 4,
+      "tint": "#E1EDF5",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.5,
+      "max_kg": 3.8,
+      "min_cm": 36,
+      "max_cm": 82,
+      "base_value": 85,
+      "fight_power": 1.6,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A slender silver relative of the tarpon celebrated for rapid-fire tumbling leaps the instant it feels line tension. It hunts baitfish beneath circling estuary seabirds."
+    },
+    {
+      "id": "jack_crevalle",
+      "name": "Jack Crevalle",
+      "scientific_name": "Caranx hippos",
+      "biome": "mangrove_estuary",
+      "archetype": 8,
+      "tint": "#D4DC9E",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 2.0,
+      "max_kg": 21.0,
+      "min_cm": 46,
+      "max_cm": 112,
+      "base_value": 156,
+      "fight_power": 2.4,
+      "behavior": "heavy_thrasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A bulldog of coastal estuaries with a blunt profile, gleaming gold-silver belly, and deeply lunate tail. Packs of jack crevalle herd baitfish noisily against mangrove shorelines."
+    },
+    {
+      "id": "tripe_tail",
+      "name": "Atlantic Tripletail",
+      "scientific_name": "Lobotes surinamensis",
+      "biome": "mangrove_estuary",
+      "archetype": 5,
+      "tint": "#A8987B",
+      "rarity": "Uncommon",
+      "depth_zone": "Shallow",
+      "min_kg": 1.2,
+      "max_kg": 11.0,
+      "min_cm": 34,
+      "max_cm": 86,
+      "base_value": 142,
+      "fight_power": 1.9,
+      "behavior": "steady_pull",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Named for rounded dorsal and anal fins that flank its tail like three lobes. Tripletail float sideways near drifting mangrove leaves, mimicking dead foliage to ambush shrimp."
+    },
+    {
+      "id": "mangrove_moray",
+      "name": "Estuarine Moray",
+      "scientific_name": "Gymnothorax tile",
+      "biome": "mangrove_estuary",
+      "archetype": 7,
+      "tint": "#8F7C64",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 0.6,
+      "max_kg": 3.4,
+      "min_cm": 42,
+      "max_cm": 82,
+      "base_value": 136,
+      "fight_power": 1.8,
+      "behavior": "deep_diver",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Rain",
+        "Mist"
+      ],
+      "description": "A speckled bronze-brown moray adapted to brackish river mouths. It tucks into root crevices by day and emerges with rising twilight tides to hunt small crabs."
+    },
+    {
+      "id": "bull_huss_hound",
+      "name": "Estuary Smoothhound",
+      "scientific_name": "Mustelus mustelus",
+      "biome": "mangrove_estuary",
+      "archetype": 4,
+      "tint": "#B5BEC4",
+      "rarity": "Rare",
+      "depth_zone": "Deep",
+      "min_kg": 3.5,
+      "max_kg": 18.0,
+      "min_cm": 75,
+      "max_cm": 145,
+      "base_value": 230,
+      "fight_power": 2.55,
+      "behavior": "steady_pull",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A harmless, slender coastal shark equipped with flat crushing teeth rather than sharp blades, specializing in crabs and lobsters along muddy tidal channels."
+    },
+    {
+      "id": "goliath_grouper_juv",
+      "name": "Mangrove Giant Grouper",
+      "scientific_name": "Epinephelus lanceolatus",
+      "biome": "mangrove_estuary",
+      "archetype": 11,
+      "tint": "#D6B06C",
+      "rarity": "Legendary",
+      "depth_zone": "Deep",
+      "min_kg": 14.0,
+      "max_kg": 85.0,
+      "min_cm": 95,
+      "max_cm": 205,
+      "base_value": 480,
+      "fight_power": 3.25,
+      "behavior": "heavy_thrasher",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Mist"
+      ],
+      "description": "One of the largest bony reef-and-estuary dwellers on Earth. Young giants shelter in deep brackish channels beneath sunken docks before moving outward to coastal reefs."
+    },
+    {
+      "id": "clown_triggerfish",
+      "name": "Clown Triggerfish",
+      "scientific_name": "Balistoides conspicillum",
+      "biome": "coral_coast",
+      "archetype": 9,
+      "tint": "#FFD56B",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.5,
+      "max_kg": 2.8,
+      "min_cm": 22,
+      "max_cm": 48,
+      "base_value": 162,
+      "fight_power": 1.85,
+      "behavior": "steady_pull",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Unmistakable across sunlit coral ledges for its bold white polka dots, bright gold saddle, and crisp orange lips. It locks its first dorsal spine upright to wedge safely inside reef crevices."
+    },
+    {
+      "id": "emperor_angelfish",
+      "name": "Emperor Angelfish",
+      "scientific_name": "Pomacanthus imperator",
+      "biome": "coral_coast",
+      "archetype": 9,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.4,
+      "max_kg": 2.2,
+      "min_cm": 20,
+      "max_cm": 42,
+      "base_value": 168,
+      "fight_power": 1.75,
+      "behavior": "surface_dasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Striped in electric royal blue and sunlit saffron-yellow with a sleek dark eye mask. Emperor angelfish glide majestically over coral gardens grazing reef sponges."
+    },
+    {
+      "id": "regal_tang",
+      "name": "Palette Surgeonfish",
+      "scientific_name": "Paracanthurus hepatus",
+      "biome": "coral_coast",
+      "archetype": 9,
+      "tint": "#5CA9F5",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.3,
+      "max_kg": 1.4,
+      "min_cm": 16,
+      "max_cm": 32,
+      "base_value": 154,
+      "fight_power": 1.65,
+      "behavior": "surface_dasher",
+      "best_lure": "bread_dough",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Dressed in vivid cobalt blue accented by a bold black palette mark and sunny yellow tail. Surgeonfish keep coral reefs healthy by nibbling excess filamentous algae."
+    },
+    {
+      "id": "parrotfish",
+      "name": "Stoplight Parrotfish",
+      "scientific_name": "Sparisoma viride",
+      "biome": "coral_coast",
+      "archetype": 5,
+      "tint": "#5ED4B0",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.8,
+      "max_kg": 4.2,
+      "min_cm": 26,
+      "max_cm": 56,
+      "base_value": 158,
+      "fight_power": 1.8,
+      "behavior": "steady_pull",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Armed with fused beak-like teeth that scrape algae from dead coral rock, grinding it into fine white beach sand\u2014a single adult parrotfish produces hundreds of kilograms of sand yearly."
+    },
+    {
+      "id": "coral_trout",
+      "name": "Leopard Coral Grouper",
+      "scientific_name": "Plectropomus leopardus",
+      "biome": "coral_coast",
+      "archetype": 11,
+      "tint": "#F26E5B",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 1.5,
+      "max_kg": 11.5,
+      "min_cm": 38,
+      "max_cm": 86,
+      "base_value": 195,
+      "fight_power": 2.35,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A radiant coral-red reef hunter dusted from nose to tail with tiny sapphire-blue spots. Coral trout hover effortlessly along sunlit reef edges waiting to ambush darting damselfish."
+    },
+    {
+      "id": "red_snapper",
+      "name": "Northern Red Snapper",
+      "scientific_name": "Lutjanus campechanus",
+      "biome": "coral_coast",
+      "archetype": 5,
+      "tint": "#FA7B73",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 1.8,
+      "max_kg": 16.5,
+      "min_cm": 38,
+      "max_cm": 95,
+      "base_value": 205,
+      "fight_power": 2.4,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Clad in luminous rosy-red scales with bright crimson irises, red snappers school around deep offshore coral ledges and submerged reef drop-offs."
+    },
+    {
+      "id": "yellowtail_snapper",
+      "name": "Yellowtail Snapper",
+      "scientific_name": "Ocyurus chrysurus",
+      "biome": "coral_coast",
+      "archetype": 5,
+      "tint": "#FFE07D",
+      "rarity": "Common",
+      "depth_zone": "Shallow",
+      "min_kg": 0.6,
+      "max_kg": 3.8,
+      "min_cm": 25,
+      "max_cm": 62,
+      "base_value": 165,
+      "fight_power": 1.9,
+      "behavior": "surface_dasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Easily recognized by the vivid canary-yellow stripe sweeping from snout into its deeply forked golden tail. Yellowtail snappers cruise gracefully above vibrant outer reefs."
+    },
+    {
+      "id": "mahi_mahi",
+      "name": "Mahi-Mahi",
+      "scientific_name": "Coryphaena hippurus",
+      "biome": "coral_coast",
+      "archetype": 10,
+      "tint": "#FFFFFF",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 3.5,
+      "max_kg": 24.0,
+      "min_cm": 68,
+      "max_cm": 155,
+      "base_value": 265,
+      "fight_power": 2.85,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "An iridescent pelagic sprinter flashing electric emerald, turquoise, and gleaming gold along open blue drop-offs. Mahi-mahi grow remarkably fast and erupt in dazzling aerial leaps."
+    },
+    {
+      "id": "yellowfin_tuna",
+      "name": "Yellowfin Tuna",
+      "scientific_name": "Thunnus albacares",
+      "biome": "coral_coast",
+      "archetype": 8,
+      "tint": "#F5E27F",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 8.0,
+      "max_kg": 62.0,
+      "min_cm": 88,
+      "max_cm": 195,
+      "base_value": 330,
+      "fight_power": 3.2,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A warm-blooded ocean athlete boasting metallic navy backs and sweeping sickle-shaped golden dorsal and anal fins. Yellowfin tuna tear across deep blue drop-offs at blistering speeds."
+    },
+    {
+      "id": "bluefin_tuna",
+      "name": "Pacific Bluefin Tuna",
+      "scientific_name": "Thunnus orientalis",
+      "biome": "coral_coast",
+      "archetype": 8,
+      "tint": "#FFFFFF",
+      "rarity": "Rare",
+      "depth_zone": "Deep",
+      "min_kg": 18.0,
+      "max_kg": 120.0,
+      "min_cm": 115,
+      "max_cm": 245,
+      "base_value": 520,
+      "fight_power": 3.75,
+      "behavior": "heavy_thrasher",
+      "best_lure": "glow_squid",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Rain",
+        "Clear"
+      ],
+      "description": "Engineered for open-ocean endurance with retractable fins that tuck into body grooves for minimal drag. Capable of maintaining elevated body temperatures in frigid deep currents."
+    },
+    {
+      "id": "great_barracuda",
+      "name": "Great Barracuda",
+      "scientific_name": "Sphyraena barracuda",
+      "biome": "coral_coast",
+      "archetype": 4,
+      "tint": "#C5D8E3",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 2.5,
+      "max_kg": 22.0,
+      "min_cm": 68,
+      "max_cm": 165,
+      "base_value": 215,
+      "fight_power": 2.65,
+      "behavior": "surface_dasher",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "A gleaming silver-arrow hunter hovering motionless over reef channels before launching lightning-fast strikes. Its reflective scales blend seamlessly against sunlit surface ripples."
+    },
+    {
+      "id": "wahoo",
+      "name": "Wahoo",
+      "scientific_name": "Acanthocybium solandri",
+      "biome": "coral_coast",
+      "archetype": 4,
+      "tint": "#8CBFE6",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 4.5,
+      "max_kg": 34.0,
+      "min_cm": 85,
+      "max_cm": 185,
+      "base_value": 295,
+      "fight_power": 3.1,
+      "behavior": "surface_dasher",
+      "best_lure": "crankbait",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Striped in shimmering cobalt-blue tiger bars and ranked among the fastest swimmers in the sea, capable of bursts exceeding 70 km/h along offshore coral ledges."
+    },
+    {
+      "id": "king_mackerel",
+      "name": "King Mackerel",
+      "scientific_name": "Scomberomorus cavalla",
+      "biome": "coral_coast",
+      "archetype": 8,
+      "tint": "#B8D2E0",
+      "rarity": "Common",
+      "depth_zone": "Mid",
+      "min_kg": 2.2,
+      "max_kg": 20.0,
+      "min_cm": 58,
+      "max_cm": 142,
+      "base_value": 210,
+      "fight_power": 2.55,
+      "behavior": "surface_dasher",
+      "best_lure": "spinner_spoon",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A sleek, iridescent silver-olive coastal migrant that slashes through baitfish schools along reef drop-offs with blistering screaming-drag runs."
+    },
+    {
+      "id": "giant_trevally",
+      "name": "Giant Trevally",
+      "scientific_name": "Caranx ignobilis",
+      "biome": "coral_coast",
+      "archetype": 8,
+      "tint": "#C7D1D6",
+      "rarity": "Rare",
+      "depth_zone": "Mid",
+      "min_kg": 6.0,
+      "max_kg": 48.0,
+      "min_cm": 74,
+      "max_cm": 158,
+      "base_value": 395,
+      "fight_power": 3.45,
+      "behavior": "heavy_thrasher",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Rain"
+      ],
+      "description": "The undisputed heavyweight brawler of tropical coral drop-offs. Broad-shouldered and relentlessly muscular, giant trevally crush surface poppers in dramatic white-water explosions."
+    },
+    {
+      "id": "cobia",
+      "name": "Cobia",
+      "scientific_name": "Rachycentron canadum",
+      "biome": "coral_coast",
+      "archetype": 4,
+      "tint": "#B5A58E",
+      "rarity": "Uncommon",
+      "depth_zone": "Mid",
+      "min_kg": 4.0,
+      "max_kg": 32.0,
+      "min_cm": 75,
+      "max_cm": 168,
+      "base_value": 275,
+      "fight_power": 2.85,
+      "behavior": "steady_pull",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "A curious dark-chocolate coastal traveler with a broad flattened head and crisp pale flank stripe. Cobia frequently shadow drifting buoys and coral ledges."
+    },
+    {
+      "id": "peacock_flounder",
+      "name": "Peacock Flounder",
+      "scientific_name": "Bothus lunatus",
+      "biome": "coral_coast",
+      "archetype": 6,
+      "tint": "#8AC9E6",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 0.5,
+      "max_kg": 3.0,
+      "min_cm": 24,
+      "max_cm": 48,
+      "base_value": 172,
+      "fight_power": 1.75,
+      "behavior": "deep_diver",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "A dazzling tropical flatfish covered in electric sky-blue rings that can shift its color pattern in mere seconds to match surrounding coral rubble and bright lagoon sand."
+    },
+    {
+      "id": "green_moray",
+      "name": "Green Moray Eel",
+      "scientific_name": "Gymnothorax funebris",
+      "biome": "coral_coast",
+      "archetype": 7,
+      "tint": "#90C96D",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 2.5,
+      "max_kg": 16.0,
+      "min_cm": 78,
+      "max_cm": 175,
+      "base_value": 240,
+      "fight_power": 2.55,
+      "behavior": "deep_diver",
+      "best_lure": "glow_squid",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Actually brown-skinned beneath a protective golden-yellow mucus coat that gives it a lush emerald hue. Green morays glide smoothly among reef caverns after sunset."
+    },
+    {
+      "id": "red_grouper",
+      "name": "Red Reef Grouper",
+      "scientific_name": "Epinephelus morio",
+      "biome": "coral_coast",
+      "archetype": 11,
+      "tint": "#FFFFFF",
+      "rarity": "Common",
+      "depth_zone": "Deep",
+      "min_kg": 2.0,
+      "max_kg": 18.0,
+      "min_cm": 44,
+      "max_cm": 102,
+      "base_value": 225,
+      "fight_power": 2.5,
+      "behavior": "deep_diver",
+      "best_lure": "deep_jig",
+      "active_times": [
+        "Morning",
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Overcast",
+        "Clear"
+      ],
+      "description": "A robust reddish-brown reef dweller known as an ecosystem engineer\u2014it sweeps sand away from limestone crevices with its fins, creating thriving micro-habitats for tiny reef creatures."
+    },
+    {
+      "id": "napoleon_wrasse",
+      "name": "Humphead Wrasse",
+      "scientific_name": "Cheilinus undulatus",
+      "biome": "coral_coast",
+      "archetype": 11,
+      "tint": "#5ED1C7",
+      "rarity": "Rare",
+      "depth_zone": "Mid",
+      "min_kg": 8.0,
+      "max_kg": 58.0,
+      "min_cm": 72,
+      "max_cm": 178,
+      "base_value": 445,
+      "fight_power": 3.3,
+      "behavior": "heavy_thrasher",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "An iconic turquoise-jade coral reef gentle giant adorned with intricate maze-like facial markings and a prominent forehead crest. It feeds on crown-of-thorns starfish, protecting reefs."
+    },
+    {
+      "id": "manta_eagle_ray",
+      "name": "Spotted Eagle Ray",
+      "scientific_name": "Aetobatus narinari",
+      "biome": "coral_coast",
+      "archetype": 6,
+      "tint": "#6F98C4",
+      "rarity": "Rare",
+      "depth_zone": "Mid",
+      "min_kg": 10.0,
+      "max_kg": 64.0,
+      "min_cm": 95,
+      "max_cm": 195,
+      "base_value": 420,
+      "fight_power": 3.2,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "shrimp_rig",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear"
+      ],
+      "description": "Gliding effortlessly like a bird through turquoise lagoon water, this dark indigo ray carries a constellation of crisp white rings across its broad diamond wings."
+    },
+    {
+      "id": "lantern_berycid",
+      "name": "Splendid Alfonsino",
+      "scientific_name": "Beryx splendens",
+      "biome": "coral_coast",
+      "archetype": 5,
+      "tint": "#FF5E6C",
+      "rarity": "Uncommon",
+      "depth_zone": "Deep",
+      "min_kg": 0.8,
+      "max_kg": 4.5,
+      "min_cm": 28,
+      "max_cm": 58,
+      "base_value": 250,
+      "fight_power": 2.1,
+      "behavior": "deep_diver",
+      "best_lure": "glow_squid",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast",
+        "Rain"
+      ],
+      "description": "A deep-slope scarlet fish with oversized luminous eyes built to harvest faint twilight rays hundreds of meters below the surface along steep oceanic coral walls."
+    },
+    {
+      "id": "biolum_lanternfish",
+      "name": "Deep-Slope Lanternfish",
+      "scientific_name": "Myctophum punctatum",
+      "biome": "coral_coast",
+      "archetype": 0,
+      "tint": "#75D9FF",
+      "rarity": "Rare",
+      "depth_zone": "Deep",
+      "min_kg": 0.25,
+      "max_kg": 1.4,
+      "min_cm": 16,
+      "max_cm": 36,
+      "base_value": 360,
+      "fight_power": 2.0,
+      "behavior": "deep_diver",
+      "best_lure": "glow_squid",
+      "active_times": [
+        "Night"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Mist",
+        "Rain"
+      ],
+      "description": "A real marine wonder equipped with natural photophores along its belly that emit soft cyan bioluminescence for counter-illumination during its nightly upward migration from deep waters."
+    },
+    {
+      "id": "sailfish",
+      "name": "Indo-Pacific Sailfish",
+      "scientific_name": "Istiophorus platypterus",
+      "biome": "coral_coast",
+      "archetype": 10,
+      "tint": "#66B2F0",
+      "rarity": "Legendary",
+      "depth_zone": "Mid",
+      "min_kg": 18.0,
+      "max_kg": 95.0,
+      "min_cm": 155,
+      "max_cm": 290,
+      "base_value": 680,
+      "fight_power": 3.95,
+      "behavior": "acrobatic_leaper",
+      "best_lure": "topwater_popper",
+      "active_times": [
+        "Morning",
+        "Noon",
+        "Dusk"
+      ],
+      "active_weathers": [
+        "Clear",
+        "Overcast"
+      ],
+      "description": "Crowned with a towering cobalt-blue dorsal sail taller than its own body depth and a sleek bill. Sailfish work in coordinated pods to herd sardines and perform breathtaking tail-walks."
+    },
+    {
+      "id": "oarfish_deep",
+      "name": "Giant Oarfish",
+      "scientific_name": "Regalecus glesne",
+      "biome": "coral_coast",
+      "archetype": 7,
+      "tint": "#D1F0FF",
+      "rarity": "Legendary",
+      "depth_zone": "Deep",
+      "min_kg": 24.0,
+      "max_kg": 140.0,
+      "min_cm": 240,
+      "max_cm": 480,
+      "base_value": 820,
+      "fight_power": 4.15,
+      "behavior": "deep_diver",
+      "best_lure": "glow_squid",
+      "active_times": [
+        "Dusk",
+        "Night"
+      ],
+      "active_weathers": [
+        "Mist",
+        "Rain",
+        "Clear"
+      ],
+      "description": "The longest bony fish known to marine science\u2014a shimmering ribbon of pure silver crowned with a bright crimson dorsal crest that rises occasionally from the deep pelagic drop-off."
+    }
+  ]
+}

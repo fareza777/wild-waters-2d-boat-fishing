@@ -1,0 +1,148 @@
+{
+  "achievements": [
+    {
+      "id": "first_catch",
+      "title": "First Cast, First Splash",
+      "desc": "Land your very first fish in Wild Waters.",
+      "metric": "total_catches",
+      "target": 1,
+      "reward": 50
+    },
+    {
+      "id": "casts_25",
+      "title": "Seasoned Caster",
+      "desc": "Complete 25 successful casts across any biome.",
+      "metric": "total_casts",
+      "target": 25,
+      "reward": 100
+    },
+    {
+      "id": "catches_25",
+      "title": "Creek Regular",
+      "desc": "Catch 25 fish total.",
+      "metric": "total_catches",
+      "target": 25,
+      "reward": 150
+    },
+    {
+      "id": "catches_100",
+      "title": "Master Boat Angler",
+      "desc": "Catch 100 fish total.",
+      "metric": "total_catches",
+      "target": 100,
+      "reward": 450
+    },
+    {
+      "id": "species_10",
+      "title": "Curious Naturalist",
+      "desc": "Discover 10 unique species in the Fishpedia.",
+      "metric": "unique_species",
+      "target": 10,
+      "reward": 180
+    },
+    {
+      "id": "species_30",
+      "title": "Field Biologist",
+      "desc": "Discover 30 unique species in the Fishpedia.",
+      "metric": "unique_species",
+      "target": 30,
+      "reward": 450
+    },
+    {
+      "id": "species_60",
+      "title": "Ichthyology Scholar",
+      "desc": "Discover 60 unique species in the Fishpedia.",
+      "metric": "unique_species",
+      "target": 60,
+      "reward": 900
+    },
+    {
+      "id": "species_96",
+      "title": "Complete Fishpedia",
+      "desc": "Discover all 96 real-world fish species.",
+      "metric": "unique_species",
+      "target": 96,
+      "reward": 2500
+    },
+    {
+      "id": "trophy_first",
+      "title": "Trophy Worthy",
+      "desc": "Land your first Trophy or Giant tier specimen.",
+      "metric": "trophy_catches",
+      "target": 1,
+      "reward": 120
+    },
+    {
+      "id": "giant_5",
+      "title": "Heavyweight Collector",
+      "desc": "Land 5 Giant-tier catches.",
+      "metric": "giant_catches",
+      "target": 5,
+      "reward": 400
+    },
+    {
+      "id": "morph_first",
+      "title": "Rare Natural Morph",
+      "desc": "Discover an Albino, Melanistic, Golden, or Deep-Glow morph.",
+      "metric": "morph_catches",
+      "target": 1,
+      "reward": 250
+    },
+    {
+      "id": "morph_10",
+      "title": "Genetic Marvels",
+      "desc": "Catch 10 rare natural morph specimens.",
+      "metric": "morph_catches",
+      "target": 10,
+      "reward": 750
+    },
+    {
+      "id": "legendary_1",
+      "title": "Apex Encounter",
+      "desc": "Successfully land a Legendary species.",
+      "metric": "legendary_catches",
+      "target": 1,
+      "reward": 500
+    },
+    {
+      "id": "biome_lake",
+      "title": "Into the Alpine Mist",
+      "desc": "Unlock Misty Pine Lake.",
+      "metric": "biomes_unlocked",
+      "target": 2,
+      "reward": 200
+    },
+    {
+      "id": "biome_mangrove",
+      "title": "Tidal Explorer",
+      "desc": "Unlock Mangrove Estuary.",
+      "metric": "biomes_unlocked",
+      "target": 3,
+      "reward": 400
+    },
+    {
+      "id": "biome_coral",
+      "title": "Open-Water Voyager",
+      "desc": "Unlock Tropical Coral Coast.",
+      "metric": "biomes_unlocked",
+      "target": 4,
+      "reward": 800
+    },
+    {
+      "id": "aquarium_5",
+      "title": "Living Showcase",
+      "desc": "Keep 5 fish swimming in your Personal Aquarium.",
+      "metric": "aquarium_count",
+      "target": 5,
+      "reward": 200
+    },
+    {
+      "id": "traps_10",
+      "title": "Patient Trapper",
+      "desc": "Collect 10 passive catches from Fish Traps.",
+      "metric": "trap_catches",
+      "target": 10,
+      "reward": 250
+    }
+  ]
+}

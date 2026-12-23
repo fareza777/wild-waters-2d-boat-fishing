@@ -1,0 +1,72 @@
+{
+  "biomes": [
+    {
+      "id": "emerald_river",
+      "name": "Emerald River & Creek",
+      "subtitle": "Freshwater \u2022 Gentle Current",
+      "water_type": "Freshwater",
+      "unlock_cost": 0,
+      "world_width": 4400,
+      "max_depth_m": 18.0,
+      "ambience": "res://assets/audio/ambience/amb_river.wav",
+      "bg_texture": "res://assets/art/biomes/biome_river.png",
+      "sky_tint": "#D8F0EA",
+      "water_top": "#2D9B8B",
+      "water_deep": "#0E3B3E",
+      "seabed_color": "#4F6B4E",
+      "hotspot_count": 4,
+      "description": "A crystal-clear mountain river winding beneath mossy timber bridges and weeping willows. Gentle currents carry nutrient-rich waters that support vibrant trout, river perch, and bottom-dwelling catfish."
+    },
+    {
+      "id": "misty_lake",
+      "name": "Misty Pine Lake",
+      "subtitle": "Alpine Freshwater \u2022 Deep Shelves",
+      "water_type": "Alpine Freshwater",
+      "unlock_cost": 850,
+      "world_width": 5200,
+      "max_depth_m": 28.0,
+      "ambience": "res://assets/audio/ambience/amb_lake.wav",
+      "bg_texture": "res://assets/art/biomes/biome_lake.png",
+      "sky_tint": "#CFE4F0",
+      "water_top": "#27798E",
+      "water_deep": "#0B2538",
+      "seabed_color": "#495866",
+      "hotspot_count": 5,
+      "description": "A broad glacial lake ringed by towering conifers and cool morning mist. Submerged granite ledges and sunken cedar logs shelter prized pike, lake trout, and ancient freshwater sturgeon."
+    },
+    {
+      "id": "mangrove_estuary",
+      "name": "Mangrove Estuary",
+      "subtitle": "Brackish Tidal Channels",
+      "water_type": "Brackish",
+      "unlock_cost": 2600,
+      "world_width": 5600,
+      "max_depth_m": 24.0,
+      "ambience": "res://assets/audio/ambience/amb_river.wav",
+      "bg_texture": "res://assets/art/biomes/biome_mangrove.png",
+      "sky_tint": "#E8E8CE",
+      "water_top": "#3E8C73",
+      "water_deep": "#15362E",
+      "seabed_color": "#5C543E",
+      "hotspot_count": 5,
+      "description": "Where freshwater rivers meet warm ocean tides amid tangled mangrove root labyrinths. These nutrient-dense brackish channels serve as nurseries for barramundi, snook, mangrove jacks, and mud crabs."
+    },
+    {
+      "id": "coral_coast",
+      "name": "Tropical Coral Coast",
+      "subtitle": "Turquoise Lagoon & Deep Drop-Off",
+      "water_type": "Marine & Pelagic",
+      "unlock_cost": 6500,
+      "world_width": 6400,
+      "max_depth_m": 42.0,
+      "ambience": "res://assets/audio/ambience/amb_ocean.wav",
+      "bg_texture": "res://assets/art/biomes/biome_coral.png",
+      "sky_tint": "#D4F2FF",
+      "water_top": "#1BA8B8",
+      "water_deep": "#072146",
+      "seabed_color": "#9B8A68",
+      "hotspot_count": 6,
+      "description": "Sun-drenched turquoise lagoons teeming with reef fish that plunge abruptly into a cobalt pelagic drop-off. Cast along vibrant coral heads or sink deep jigs for tuna, mahi-mahi, and giant grouper."
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "rods": [
+    {
+      "id": "rod_0",
+      "name": "Bamboo River Pole",
+      "tier": 0,
+      "cost": 0,
+      "cast_power": 1.0,
+      "tension_control": 1.0,
+      "max_depth_m": 16.0,
+      "desc": "Light hand-wrapped bamboo rod ideal for calm creek banks and shallow pools."
+    },
+    {
+      "id": "rod_1",
+      "name": "Fiberglass Spin Rod",
+      "tier": 1,
+      "cost": 180,
+      "cast_power": 1.18,
+      "tension_control": 1.15,
+      "max_depth_m": 22.0,
+      "desc": "Flexible fiberglass blank offering longer casts and forgiving shock absorption."
+    },
+    {
+      "id": "rod_2",
+      "name": "Carbon Cast Pro",
+      "tier": 2,
+      "cost": 520,
+      "cast_power": 1.35,
+      "tension_control": 1.32,
+      "max_depth_m": 28.0,
+      "desc": "Crisp high-modulus carbon rod sensitive enough to feel subtle deep-lake nibbles."
+    },
+    {
+      "id": "rod_3",
+      "name": "Estuary Master Rod",
+      "tier": 3,
+      "cost": 1450,
+      "cast_power": 1.52,
+      "tension_control": 1.5,
+      "max_depth_m": 34.0,
+      "desc": "Reinforced brackish-water backbone engineered to steer barramundi clear of roots."
+    },
+    {
+      "id": "rod_4",
+      "name": "Coastal Heavy Jig",
+      "tier": 4,
+      "cost": 3400,
+      "cast_power": 1.7,
+      "tension_control": 1.72,
+      "max_depth_m": 40.0,
+      "desc": "Saltwater-rated composite rod built for reef drop-offs and explosive pelagic runs."
+    },
+    {
+      "id": "rod_5",
+      "name": "Deep Expedition Rod",
+      "tier": 5,
+      "cost": 7200,
+      "cast_power": 1.92,
+      "tension_control": 1.98,
+      "max_depth_m": 46.0,
+      "desc": "Flagship offshore expedition blank capable of taming legendary deep-water giants."
+    }
+  ],
+  "reels": [
+    {
+      "id": "reel_0",
+      "name": "Wooden Hand Spool",
+      "tier": 0,
+      "cost": 0,
+      "reel_speed": 1.0,
+      "drag_smoothness": 1.0,
+      "desc": "Classic manual wooden spool with steady retrieve for gentle freshwater fish."
+    },
+    {
+      "id": "reel_1",
+      "name": "Bronze Drag Reel",
+      "tier": 1,
+      "cost": 200,
+      "reel_speed": 1.18,
+      "drag_smoothness": 1.16,
+      "desc": "Smooth bronze gear assembly that eases tension spikes during sudden runs."
+    },
+    {
+      "id": "reel_2",
+      "name": "Precision Spin 3000",
+      "tier": 2,
+      "cost": 580,
+      "reel_speed": 1.38,
+      "drag_smoothness": 1.34,
+      "desc": "Multi-bearing spinning reel delivering brisk line recovery and clean clicker feedback."
+    },
+    {
+      "id": "reel_3",
+      "name": "Twin-Gear Estuary",
+      "tier": 3,
+      "cost": 1600,
+      "reel_speed": 1.58,
+      "drag_smoothness": 1.54,
+      "desc": "High-torque brass pinion drive built to stand up to brackish tidal heavyweights."
+    },
+    {
+      "id": "reel_4",
+      "name": "Saltwater Sealed Pro",
+      "tier": 4,
+      "cost": 3800,
+      "reel_speed": 1.8,
+      "drag_smoothness": 1.76,
+      "desc": "Watertight anodized drag housing built for relentless coral reef and tuna fights."
+    },
+    {
+      "id": "reel_5",
+      "name": "Titanium Winch 8000",
+      "tier": 5,
+      "cost": 8000,
+      "reel_speed": 2.05,
+      "drag_smoothness": 2.02,
+      "desc": "Precision marine titanium winch with feather-smooth drag under extreme deep loads."
+    }
+  ],
+  "lines": [
+    {
+      "id": "line_0",
+      "name": "Braided Hemp Twine",
+      "tier": 0,
+      "cost": 0,
+      "strength": 1.0,
+      "safe_zone_bonus": 0.0,
+      "desc": "Simple natural river twine suited for small-to-medium freshwater catches."
+    },
+    {
+      "id": "line_1",
+      "name": "Clear Monofilament",
+      "tier": 1,
+      "cost": 160,
+      "strength": 1.25,
+      "safe_zone_bonus": 0.04,
+      "desc": "Subtle stretchy monofilament that cushions sudden head-shakes cleanly."
+    },
+    {
+      "id": "line_2",
+      "name": "Braided PE 30lb",
+      "tier": 2,
+      "cost": 480,
+      "strength": 1.55,
+      "safe_zone_bonus": 0.08,
+      "desc": "Thin, zero-stretch braided line that slices cleanly through deep alpine currents."
+    },
+    {
+      "id": "line_3",
+      "name": "Fluorocarbon Leader",
+      "tier": 3,
+      "cost": 1350,
+      "strength": 1.9,
+      "safe_zone_bonus": 0.11,
+      "desc": "Abrasion-resistant leader nearly invisible underwater around mangrove roots."
+    },
+    {
+      "id": "line_4",
+      "name": "Kevlar Core Marine",
+      "tier": 4,
+      "cost": 3200,
+      "strength": 2.35,
+      "safe_zone_bonus": 0.14,
+      "desc": "Heavy-duty coastal braid built to resist coral ledges and sharp barracuda strikes."
+    },
+    {
+      "id": "line_5",
+      "name": "Deep-Water Braid 120lb",
+      "tier": 5,
+      "cost": 6800,
+      "strength": 2.9,
+      "safe_zone_bonus": 0.18,
+      "desc": "Expedition-grade ocean braid widening your safe tension window for apex legends."
+    }
+  ],
+  "sonars": [
+    {
+      "id": "sonar_0",
+      "name": "Surface Polarized Eye",
+      "tier": 0,
+      "cost": 0,
+      "reveal_depth": 10.0,
+      "show_rarity": false,
+      "hotspot_bonus": 0.0,
+      "desc": "Clear surface visibility lets you spot shallow silhouettes and active ripples."
+    },
+    {
+      "id": "sonar_1",
+      "name": "Basic Depth Sounder",
+      "tier": 1,
+      "cost": 320,
+      "reveal_depth": 18.0,
+      "show_rarity": false,
+      "hotspot_bonus": 0.08,
+      "desc": "Acoustic pinger highlighting mid-water fish arches and accurate lure depth."
+    },
+    {
+      "id": "sonar_2",
+      "name": "Dual-Beam Fish Finder",
+      "tier": 2,
+      "cost": 980,
+      "reveal_depth": 26.0,
+      "show_rarity": true,
+      "hotspot_bonus": 0.16,
+      "desc": "Distinguishes trophy and rare fish echoes with subtle golden sonar rings."
+    },
+    {
+      "id": "sonar_3",
+      "name": "HD Side-Scan Sonar",
+      "tier": 3,
+      "cost": 2400,
+      "reveal_depth": 36.0,
+      "show_rarity": true,
+      "hotspot_bonus": 0.25,
+      "desc": "Wide-cone sonar mapping deep ledges, sunken logs, and hidden predator schools."
+    },
+    {
+      "id": "sonar_4",
+      "name": "Marine Bathymetry Pro",
+      "tier": 4,
+      "cost": 5200,
+      "reveal_depth": 50.0,
+      "show_rarity": true,
+      "hotspot_bonus": 0.35,
+      "desc": "Full-column oceanography suite revealing deep-slope legends and rare natural morphs."
+    }
+  ],
+  "boats": [
+    {
+      "id": "boat_0",
+      "name": "Wooden Rowboat",
+      "tier": 0,
+      "cost": 0,
+      "speed": 175.0,
+      "stability": 1.0,
+      "trap_slots": 1,
+      "sprite_idx": 0,
+      "desc": "A cozy handcrafted cedar rowboat\u2014quiet on creeks and easy to maneuver near bridges."
+    },
+    {
+      "id": "boat_1",
+      "name": "Touring Kayak",
+      "tier": 1,
+      "cost": 650,
+      "speed": 235.0,
+      "stability": 1.15,
+      "trap_slots": 2,
+      "sprite_idx": 1,
+      "desc": "Nimble warm-ochre touring kayak that glides swiftly across wide misty lakes."
+    },
+    {
+      "id": "boat_2",
+      "name": "Coastal Motor Skiff",
+      "tier": 2,
+      "cost": 2200,
+      "speed": 310.0,
+      "stability": 1.35,
+      "trap_slots": 3,
+      "sprite_idx": 2,
+      "desc": "Sturdy outboard skiff ideal for navigating tidal mangrove channels and open bays."
+    },
+    {
+      "id": "boat_3",
+      "name": "Marine Expedition Boat",
+      "tier": 3,
+      "cost": 5800,
+      "speed": 385.0,
+      "stability": 1.6,
+      "trap_slots": 4,
+      "sprite_idx": 3,
+      "desc": "Full-featured cabin expedition vessel with sonar mast and four fish-trap davits."
+    }
+  ],
+  "lures": [
+    {
+      "id": "earthworm",
+      "name": "Garden Earthworm",
+      "cost": 0,
+      "sink_rate": 1.0,
+      "bite_bonus": 1.05,
+      "preferred_depth": "Shallow",
+      "desc": "Reliable natural bait loved by sunfish, trout, perch, and bottom-foraging catfish."
+    },
+    {
+      "id": "bread_dough",
+      "name": "Sweet Grain Dough",
+      "cost": 60,
+      "sink_rate": 0.85,
+      "bite_bonus": 1.1,
+      "preferred_depth": "Shallow",
+      "desc": "Fragrant rolled dough ball irresistible to carp, chub, tench, and grazing mullet."
+    },
+    {
+      "id": "spinner_spoon",
+      "name": "Silver Spinner Spoon",
+      "cost": 140,
+      "sink_rate": 1.15,
+      "bite_bonus": 1.18,
+      "preferred_depth": "Mid",
+      "desc": "Flashing hand-hammered spoon that glints in current to trigger trout and salmon."
+    },
+    {
+      "id": "topwater_popper",
+      "name": "Wood Surface Popper",
+      "cost": 240,
+      "sink_rate": 0.25,
+      "bite_bonus": 1.24,
+      "preferred_depth": "Shallow",
+      "desc": "Floating carved popper that splashes on twitch to provoke bass, pike, tarpon, and sailfish."
+    },
+    {
+      "id": "crankbait",
+      "name": "Diving Minnow Crank",
+      "cost": 420,
+      "sink_rate": 1.2,
+      "bite_bonus": 1.28,
+      "preferred_depth": "Mid",
+      "desc": "Wobbling painted diving lure mimicking fleeing baitfish across mid-depth ledges."
+    },
+    {
+      "id": "shrimp_rig",
+      "name": "Coastal Shrimp Rig",
+      "cost": 720,
+      "sink_rate": 1.3,
+      "bite_bonus": 1.32,
+      "preferred_depth": "Mid",
+      "desc": "Lifelike prawn presentation tailored for estuary snappers, red drum, and reef dwellers."
+    },
+    {
+      "id": "deep_jig",
+      "name": "Weighted Deep Jig",
+      "cost": 1200,
+      "sink_rate": 1.85,
+      "bite_bonus": 1.38,
+      "preferred_depth": "Deep",
+      "desc": "Fast-sinking flutter jig reaching deep lake basins and coastal drop-offs rapidly."
+    },
+    {
+      "id": "glow_squid",
+      "name": "Luminous Squid Jig",
+      "cost": 2100,
+      "sink_rate": 2.05,
+      "bite_bonus": 1.48,
+      "preferred_depth": "Deep",
+      "desc": "Soft photoluminescent deep-water squid lure attracting twilight tuna, lanternfish, and oarfish."
+    }
+  ]
+}

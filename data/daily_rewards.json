@@ -1,0 +1,53 @@
+{
+  "rewards": [
+    {
+      "day": 1,
+      "label": "Day 1",
+      "type": "coins",
+      "amount": 120,
+      "desc": "120 Coins to kick off your morning sail"
+    },
+    {
+      "day": 2,
+      "label": "Day 2",
+      "type": "coins",
+      "amount": 200,
+      "desc": "200 Coins for fresh tackle & upgrades"
+    },
+    {
+      "day": 3,
+      "label": "Day 3",
+      "type": "coins",
+      "amount": 320,
+      "desc": "320 Coins + Hotspot Luck Boost"
+    },
+    {
+      "day": 4,
+      "label": "Day 4",
+      "type": "coins",
+      "amount": 450,
+      "desc": "450 Coins toward your next boat or biome"
+    },
+    {
+      "day": 5,
+      "label": "Day 5",
+      "type": "coins",
+      "amount": 600,
+      "desc": "600 Coins for deep-water expedition gear"
+    },
+    {
+      "day": 6,
+      "label": "Day 6",
+      "type": "coins",
+      "amount": 800,
+      "desc": "800 Coins expedition bonus"
+    },
+    {
+      "day": 7,
+      "label": "Day 7",
+      "type": "coins",
+      "amount": 1500,
+      "desc": "1,500 Coins Grand Weekly Angler Reward"
+    }
+  ]
+}
