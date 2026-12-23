@@ -18,6 +18,9 @@ var _selected_shop_tab: int = 0
 var _onboarding_step: int = 0
 var _aquarium_nodes: Array[Dictionary] = []
 var _aquarium_tank: Control = null
+var _aquarium_decor: Control = null
+var _aquarium_tap_target: Vector2 = Vector2.ZERO
+var _aquarium_tap_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +53,10 @@ func _process(delta: float) -> void:
 	if visible and _active_modal_name == "aquarium" and is_instance_valid(_aquarium_tank):
 		var w := _aquarium_tank.size.x
 		var h := _aquarium_tank.size.y
+		if _aquarium_tap_timer > 0.0:
+			_aquarium_tap_timer = maxf(0.0, _aquarium_tap_timer - delta)
+		if is_instance_valid(_aquarium_decor):
+			_aquarium_decor.queue_redraw()
 		for item in _aquarium_nodes:
 			var tr: TextureRect = item["node"]
 			if not is_instance_valid(tr):
@@ -57,15 +64,22 @@ func _process(delta: float) -> void:
 			var pos: Vector2 = item["pos"]
 			var dir: float = item["dir"]
 			var spd: float = item["spd"]
-			pos.x += dir * spd * delta
-			pos.y += sin(Time.get_ticks_msec() * 0.002 + float(item["phase"])) * 14.0 * delta
+			if _aquarium_tap_timer > 0.0:
+				var to_tap := (_aquarium_tap_target - tr.size * 0.5) - pos
+				if to_tap.length() > 20.0:
+					dir = 1.0 if to_tap.x >= 0.0 else -1.0
+					tr.flip_h = (dir < 0.0)
+					pos += to_tap.normalized() * (spd * 1.9) * delta
+			else:
+				pos.x += dir * spd * delta
+				pos.y += sin(Time.get_ticks_msec() * 0.002 + float(item["phase"])) * 14.0 * delta
 			if pos.x < 14.0:
 				dir = 1.0
 				tr.flip_h = false
 			elif pos.x > maxf(80.0, w - tr.size.x - 14.0):
 				dir = -1.0
 				tr.flip_h = true
-			pos.y = clampf(pos.y, 24.0, maxf(60.0, h - tr.size.y - 24.0))
+			pos.y = clampf(pos.y, 24.0, maxf(60.0, h - tr.size.y - 68.0))
 			item["pos"] = pos
 			item["dir"] = dir
 			tr.position = pos
@@ -268,13 +282,28 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 
 	var art_card := PanelContainer.new()
 	art_card.custom_minimum_size = Vector2(0, 260)
-	art_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#155C68"), Color("#2AA1A8"), Color("#0C353D"), 20, 12))
+	var is_special := String(catch_item.get("size_tier", "")) in ["Trophy", "Giant"] or String(catch_item.get("morph_id", "standard")) != "standard"
+	var border_c := Color("#FFD452") if is_special else Color("#2AA1A8")
+	art_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#155C68"), border_c, Color("#0C353D"), 20, 12))
 	root.add_child(art_card)
 	art_card.add_child(_make_fish_preview(catch_item, Vector2(400, 224), int(catch_item.get("morph_shader_mode", 0)), true))
+
+	# Pop-in celebratory scale tween
+	if is_instance_valid(_active_panel):
+		_active_panel.scale = Vector2(0.88, 0.88)
+		_active_panel.pivot_offset = Vector2(324, 410)
+		var tw := create_tween()
+		tw.tween_property(_active_panel, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	var name_lbl := ThemeManager.make_bold_label(String(catch_item["name"]), 32)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(name_lbl)
+
+	# Visual Size Comparison Ruler vs Boat
+	var pct_boat := clampf((float(catch_item["length_cm"]) / 280.0) * 100.0, 4.0, 100.0)
+	var ruler_lbl := ThemeManager.make_bold_label("Length: %.1f cm (%.0f%% of Rowboat)" % [float(catch_item["length_cm"]), pct_boat], 16, ThemeManager.palette()["text_secondary"])
+	ruler_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(ruler_lbl)
 
 	# Visual Stat Chips Row (no dense text lines!)
 	var chips := HBoxContainer.new()
@@ -500,6 +529,19 @@ func open_aquarium() -> void:
 	mat.set_shader_parameter("ray_intensity", 0.58)
 	bg_caustics.material = mat
 	_aquarium_tank.add_child(bg_caustics)
+
+	# Interactive Painted Gravel Seabed, Plants, Aerator Bubbles & Tap-Glass Ripples!
+	_aquarium_decor = Control.new()
+	_aquarium_decor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_aquarium_decor.mouse_filter = Control.MOUSE_FILTER_STOP
+	_aquarium_decor.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventScreenTouch or ev is InputEventMouseButton) and ev.pressed:
+			_aquarium_tap_target = ev.position
+			_aquarium_tap_timer = 2.4
+			AudioManager.play_sfx("plop", 0.16)
+	)
+	_aquarium_decor.draw.connect(_draw_aquarium_decor)
+	_aquarium_tank.add_child(_aquarium_decor)
 
 	if aq.is_empty():
 		var empty_lbl := ThemeManager.make_bold_label("Catch fish and tap 'Keep in Tank'\nto build your live aquarium!", 22, Color.WHITE)
@@ -886,18 +928,66 @@ func open_traps(welcome_back: bool = false) -> void:
 	root.add_child(boost_btn)
 
 
-# ==================== 8. 7-DAY DAILY REWARDS ====================
+# ==================== 8. 7-DAY DAILY REWARDS + 3 DAILY EXPEDITIONS ====================
 func open_daily_rewards() -> void:
-	var root := _begin_modal("daily", "Daily Rewards", "daily", 652, 660)
+	var root := _begin_modal("daily", "Daily Rewards & Missions", "daily", 664, 940)
 	var streak := int(SaveManager.data["daily"].get("streak_day", 0))
 	var can_claim := SaveManager.can_claim_daily_reward()
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(scroll)
+	var main_v := VBoxContainer.new()
+	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_v.add_theme_constant_override("separation", 12)
+	scroll.add_child(main_v)
+
+	main_v.add_child(ThemeManager.make_bold_label("Today's Expeditions (Daily Missions)", 22, ThemeManager.palette()["accent"]))
+	var missions := SaveManager.get_daily_missions()
+	for i in range(missions.size()):
+		var m: Dictionary = missions[i]
+		var mc := PanelContainer.new()
+		main_v.add_child(mc)
+		var mr := HBoxContainer.new()
+		mr.add_theme_constant_override("separation", 10)
+		mc.add_child(mr)
+		var mv := VBoxContainer.new()
+		mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mr.add_child(mv)
+		mv.add_child(ThemeManager.make_bold_label("%s (%d/%d)" % [String(m["title"]), int(m["progress"]), int(m["target"])], 19))
+		mv.add_child(ThemeManager.make_bold_label(String(m["desc"]), 15, ThemeManager.palette()["text_secondary"]))
+		var pb := ProgressBar.new()
+		pb.max_value = float(m["target"])
+		pb.value = float(m["progress"])
+		pb.show_percentage = false
+		pb.custom_minimum_size = Vector2(0, 10)
+		mv.add_child(pb)
+		var idx := i
+		var mb := Button.new()
+		mb.custom_minimum_size = Vector2(138, 52)
+		if bool(m["claimed"]):
+			mb.text = "DONE ✓"
+			mb.disabled = true
+		elif int(m["progress"]) >= int(m["target"]):
+			mb.text = "+%d" % int(m["reward"])
+			mb.icon = ThemeManager.get_icon("coin")
+			ThemeManager.style_warm_button(mb, 16)
+			mb.pressed.connect(func():
+				SaveManager.claim_daily_mission(idx)
+				AudioManager.play_sfx("coin")
+				open_daily_rewards()
+			)
+		else:
+			mb.text = "+%d" % int(m["reward"])
+			mb.disabled = true
+		mr.add_child(mb)
+
+	main_v.add_child(ThemeManager.make_bold_label("7-Day Login Streak", 22, ThemeManager.palette()["accent"]))
 	var grid := GridContainer.new()
 	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	main_v.add_child(grid)
 
 	for i in range(GameDatabase.daily_rewards.size()):
 		var r: Dictionary = GameDatabase.daily_rewards[i]
@@ -906,28 +996,27 @@ func open_daily_rewards() -> void:
 		var is_today := (i == streak and can_claim)
 		var claimed := i < streak
 		if is_today:
-			card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF2D6"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 16, 10))
+			card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF2D6"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 16, 8))
 		grid.add_child(card)
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_theme_constant_override("separation", 4)
 		card.add_child(v)
-		var dl := ThemeManager.make_bold_label(String(r["label"]), 17)
+		var dl := ThemeManager.make_bold_label(String(r["label"]), 16)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(dl)
-		var amt := ThemeManager.make_bold_label("+%d" % int(r["amount"]), 24, ThemeManager.palette()["accent"])
+		var amt := ThemeManager.make_bold_label("+%d" % int(r["amount"]), 22, ThemeManager.palette()["accent"])
 		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(amt)
-		var st := ThemeManager.make_bold_label("DONE ✓" if claimed else ("TODAY!" if is_today else "LOCKED"), 14, ThemeManager.palette()["text_secondary"])
+		var st := ThemeManager.make_bold_label("DONE ✓" if claimed else ("TODAY!" if is_today else "LOCKED"), 13, ThemeManager.palette()["text_secondary"])
 		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(st)
 
 	var claim_btn := Button.new()
-	claim_btn.custom_minimum_size = Vector2(0, 68)
-	claim_btn.add_theme_font_size_override("font_size", 24)
-	claim_btn.text = "CLAIM TODAY'S GIFT!" if can_claim else "CLAIMED — RETURN TOMORROW"
+	claim_btn.custom_minimum_size = Vector2(0, 62)
+	claim_btn.add_theme_font_size_override("font_size", 22)
+	claim_btn.text = "CLAIM TODAY'S LOGIN GIFT!" if can_claim else "CLAIMED — RETURN TOMORROW"
 	claim_btn.disabled = not can_claim
-	ThemeManager.style_primary_button(claim_btn, 22)
+	ThemeManager.style_primary_button(claim_btn, 20)
 	claim_btn.pressed.connect(func():
 		var rew := SaveManager.claim_daily_reward()
 		if not rew.is_empty():
@@ -1052,11 +1141,20 @@ func open_settings_and_about() -> void:
 	util_row.add_theme_constant_override("separation", 10)
 	v.add_child(util_row)
 	var tut_b := Button.new()
-	tut_b.text = "Replay Tutorial"
+	tut_b.text = "Tutorial"
 	tut_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tut_b.custom_minimum_size = Vector2(0, 52)
 	tut_b.pressed.connect(func(): open_onboarding(0))
 	util_row.add_child(tut_b)
+	var mov_b := Button.new()
+	mov_b.text = "Watch Intro Movie"
+	mov_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mov_b.custom_minimum_size = Vector2(0, 52)
+	mov_b.pressed.connect(func():
+		close_modal()
+		get_tree().change_scene_to_file("res://scenes/splash/DualSplash.tscn")
+	)
+	util_row.add_child(mov_b)
 
 	# Remove Ads IAP Card (cleanly placed inside Settings!)
 	var iap_card := PanelContainer.new()
@@ -1131,6 +1229,36 @@ func open_settings_and_about() -> void:
 		MonetizationManager.toast_requested.emit("Link copied!")
 	)
 	sr_row.add_child(share_g)
+
+
+func _draw_aquarium_decor() -> void:
+	if not is_instance_valid(_aquarium_decor):
+		return
+	var sz := _aquarium_decor.size
+	var t := Time.get_ticks_msec() * 0.001
+	# Warm sandy gravel bottom + smooth stones
+	_aquarium_decor.draw_rect(Rect2(0, sz.y - 48, sz.x, 48), Color("#9C8A68"))
+	_aquarium_decor.draw_rect(Rect2(0, sz.y - 52, sz.x, 10), Color("#BDA982"))
+	for sx in [75.0, 210.0, 390.0, 520.0]:
+		_aquarium_decor.draw_circle(Vector2(sx, sz.y - 42), 26.0, Color("#5A6E6B"))
+		_aquarium_decor.draw_circle(Vector2(sx - 6, sz.y - 48), 12.0, Color("#7F9691"))
+	# Swaying aquarium plants
+	for px in [50.0, 145.0, 480.0, 575.0]:
+		for b in range(-1, 2):
+			var pts := PackedVector2Array()
+			for k in range(6):
+				var frac := float(k) / 5.0
+				pts.append(Vector2(px + b * 10.0 + sin(t * 2.0 + px * 0.05 + frac * 2.0) * 14.0 * frac, sz.y - 42.0 - 110.0 * frac))
+			_aquarium_decor.draw_polyline(pts, Color(0.20, 0.64, 0.44, 0.85), 5.0, true)
+	# Rising aerator bubble stream on left corner
+	for i in range(8):
+		var by := sz.y - 45.0 - fmod(t * 95.0 + i * 68.0, sz.y - 55.0)
+		var bx := 38.0 + sin(t * 3.0 + i) * 9.0
+		_aquarium_decor.draw_arc(Vector2(bx, by), 4.0 + (i % 3) * 2.0, 0.0, TAU, 12, Color(0.88, 0.99, 1.0, 0.65), 1.6)
+	# Tap-the-glass ripple cue
+	if _aquarium_tap_timer > 0.0:
+		var u := 1.0 - (_aquarium_tap_timer / 2.4)
+		_aquarium_decor.draw_arc(_aquarium_tap_target, 16.0 + u * 64.0, 0.0, TAU, 24, Color(0.95, 1.0, 1.0, (1.0 - u) * 0.72), 2.5)
 
 
 func _on_rewarded_completed(reward_tag: String) -> void:

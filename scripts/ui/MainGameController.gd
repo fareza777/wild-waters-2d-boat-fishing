@@ -1,8 +1,8 @@
 extends Node
-## MainGameController — Clean Uncluttered Portrait Storybook HUD (720x1280)
-## - Zero fake AdMob boxes or Remove Ads buttons over gameplay (Remove Ads lives cleanly in Settings!)
-## - Reserves SafeArea top margin dynamically ONLY when native Android AdMob banner is active
-## - Handles full 6-phase authentic fishing: Sail -> Aim -> Cast -> Jig -> Timed SET HOOK! -> Physical Reel Duel!
+## MainGameController — Complete Paket A+B+C Portrait Storybook HUD (720x1280)
+## - Touch-Anywhere Drag-to-Aim, Tap-Anywhere Set Hook / Aerial Counter, Hold-Anywhere Reel!
+## - Quick-Switch Lure Pill right on HUD + Fast-Sink button while lure active
+## - Zero fake AdMob boxes; Remove Ads lives cleanly in Settings
 
 var world: FishingWorld
 var ui_layer: CanvasLayer
@@ -13,10 +13,12 @@ var modals: ModalsManager
 var _biome_lbl: Label
 var _weather_icon: TextureRect
 var _coins_lbl: Label
+var _lure_quick_btn: Button
 var _daily_btn: Button
 var _sailing_dock: Control
 var _lure_pill: PanelContainer
 var _lure_lbl: Label
+var _counter_btn: Button
 var _duel_panel: PanelContainer
 var _duel_status_pill: PanelContainer
 var _duel_status_lbl: Label
@@ -28,11 +30,13 @@ var _progress_bar: ProgressBar
 var _sail_left_btn: Button
 var _sail_right_btn: Button
 var _sonar_btn: Button
+var _sink_btn: Button
 var _primary_btn: Button
 var _secondary_btn: Button
 var _toast_panel: PanelContainer
 var _toast_lbl: Label
 var _toast_timer: Timer
+var _touch_active_on_world: bool = false
 
 
 func _ready() -> void:
@@ -58,9 +62,14 @@ func _ready() -> void:
 	world.status_banner_requested.connect(show_toast)
 
 	SaveManager.coins_changed.connect(_update_coins)
+	SaveManager.gear_changed.connect(_refresh_quick_lure_label)
 	SaveManager.achievement_unlocked.connect(func(ach: Dictionary):
 		AudioManager.play_sfx("catch")
 		show_toast("Award: %s (+%d)" % [String(ach["title"]), int(ach["reward"])])
+	)
+	SaveManager.mission_completed.connect(func(m: Dictionary):
+		AudioManager.play_sfx("catch")
+		show_toast("Daily Mission Done: %s! Claim in Daily!" % String(m["title"]))
 	)
 	ThemeManager.theme_changed.connect(func(_tid: String): _apply_hud_theme())
 	MonetizationManager.banner_visibility_changed.connect(_on_banner_changed)
@@ -68,6 +77,7 @@ func _ready() -> void:
 
 	_apply_hud_theme()
 	_update_coins(SaveManager.get_coins())
+	_refresh_quick_lure_label()
 	_on_environment_changed(world.get_time_name(), world.get_weather_name(), String(world.current_biome.get("name", "Emerald River")))
 	_on_fishing_state_changed("SAILING")
 
@@ -83,7 +93,7 @@ func _check_startup_modals() -> void:
 		if pending.size() > 0:
 			modals.open_traps(true)
 		elif SaveManager.can_claim_daily_reward():
-			show_toast("Daily Gift Ready!")
+			show_toast("Daily Gift & Missions Ready!")
 
 
 func _build_hud() -> void:
@@ -98,13 +108,12 @@ func _build_hud() -> void:
 	root_v.add_theme_constant_override("separation", 10)
 	safe_root.add_child(root_v)
 
-	# Invisible SafeArea spacer reserved ONLY when native Android AdMob banner is rendering
 	_admob_spacer = Control.new()
 	_admob_spacer.custom_minimum_size = Vector2(0, 0)
 	_admob_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(_admob_spacer)
 
-	# 1. Pure, Uncluttered Single Top HUD Bar (Biome + Weather + Coins + Settings)
+	# 1. Pure Single Top HUD Bar (Biome + Weather + Coins + Settings)
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 10)
 	root_v.add_child(top_bar)
@@ -169,7 +178,23 @@ func _build_hud() -> void:
 	gear_btn.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); modals.open_settings_and_about())
 	top_bar.add_child(gear_btn)
 
-	# 2. Floating Status Toast
+	# 2. Compact Quick-Switch Lure Pill (left-aligned, subtle, 1-tap bait swap!) + Floating Toast
+	var sub_row := HBoxContainer.new()
+	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(sub_row)
+
+	_lure_quick_btn = Button.new()
+	_lure_quick_btn.text = "Lure: Earthworm"
+	_lure_quick_btn.custom_minimum_size = Vector2(0, 44)
+	_lure_quick_btn.add_theme_font_size_override("font_size", 16)
+	_lure_quick_btn.pressed.connect(_cycle_owned_lure)
+	sub_row.add_child(_lure_quick_btn)
+
+	var sub_sp := Control.new()
+	sub_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_row.add_child(sub_sp)
+
 	var toast_center := CenterContainer.new()
 	toast_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(toast_center)
@@ -178,7 +203,7 @@ func _build_hud() -> void:
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_center.add_child(_toast_panel)
-	_toast_lbl = ThemeManager.make_bold_label("", 20, Color.WHITE)
+	_toast_lbl = ThemeManager.make_bold_label("", 19, Color.WHITE)
 	_toast_panel.add_child(_toast_lbl)
 
 	_toast_timer = Timer.new()
@@ -186,11 +211,24 @@ func _build_hud() -> void:
 	_toast_timer.timeout.connect(func(): _toast_panel.visible = false)
 	add_child(_toast_timer)
 
-	# Huge Open-Water Viewport Window
+	# Open-water viewing & direct Touch-Anywhere area
 	var mid_spacer := Control.new()
 	mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(mid_spacer)
+
+	# Skill-Based AERIAL COUNTER Floating Button!
+	var counter_center := CenterContainer.new()
+	counter_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(counter_center)
+	_counter_btn = Button.new()
+	_counter_btn.text = "⚡ AERIAL COUNTER! TAP NOW!"
+	_counter_btn.visible = false
+	_counter_btn.custom_minimum_size = Vector2(440, 68)
+	_counter_btn.add_theme_font_size_override("font_size", 24)
+	ThemeManager.style_warm_button(_counter_btn, 26)
+	_counter_btn.pressed.connect(func(): world.attempt_aerial_counter())
+	counter_center.add_child(_counter_btn)
 
 	# 3. Context Gauge (Lure Depth Pill OR Authentic Physical Reel Duel Card)
 	var gauge_center := CenterContainer.new()
@@ -225,7 +263,6 @@ func _build_hud() -> void:
 	_duel_dist_lbl = ThemeManager.make_bold_label("14.0m → Boat", 20)
 	d_top.add_child(_duel_dist_lbl)
 
-	# Tension Gauge Track
 	_tension_bar = ColorRect.new()
 	_tension_bar.custom_minimum_size = Vector2(612, 26)
 	_tension_bar.color = Color("#D64541")
@@ -243,7 +280,6 @@ func _build_hud() -> void:
 	_tension_needle.position = Vector2(260, -3)
 	_tension_bar.add_child(_tension_needle)
 
-	# Physical Reel-In Progress Bar (fills as you physically pull the fish up to the boat!)
 	_progress_bar = ProgressBar.new()
 	_progress_bar.custom_minimum_size = Vector2(612, 14)
 	_progress_bar.max_value = 1.0
@@ -288,7 +324,7 @@ func _build_hud() -> void:
 		if String(item[0]) == "daily":
 			_daily_btn = mbtn
 
-	# 5. Giant Ergonomic One-Handed Thumb Action Bar
+	# 5. Bottom One-Handed Thumb Action Bar
 	var bot_row := HBoxContainer.new()
 	bot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bot_row.add_theme_constant_override("separation", 12)
@@ -314,9 +350,18 @@ func _build_hud() -> void:
 	_sonar_btn.pressed.connect(func(): world.trigger_sonar_ping())
 	bot_row.add_child(_sonar_btn)
 
+	_sink_btn = Button.new()
+	_sink_btn.text = "SINK"
+	_sink_btn.custom_minimum_size = Vector2(104, 84)
+	_sink_btn.add_theme_font_size_override("font_size", 20)
+	_sink_btn.visible = false
+	_sink_btn.button_down.connect(func(): world.set_fast_sink(true))
+	_sink_btn.button_up.connect(func(): world.set_fast_sink(false))
+	bot_row.add_child(_sink_btn)
+
 	_secondary_btn = Button.new()
 	_secondary_btn.text = "BACK"
-	_secondary_btn.custom_minimum_size = Vector2(114, 84)
+	_secondary_btn.custom_minimum_size = Vector2(104, 84)
 	_secondary_btn.add_theme_font_size_override("font_size", 20)
 	_secondary_btn.visible = false
 	_secondary_btn.pressed.connect(func(): world.reel_back_lure())
@@ -327,11 +372,30 @@ func _build_hud() -> void:
 	_primary_btn.icon = ThemeManager.get_icon("cast")
 	_primary_btn.expand_icon = false
 	_primary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_primary_btn.custom_minimum_size = Vector2(200, 84)
-	_primary_btn.add_theme_font_size_override("font_size", 25)
+	_primary_btn.custom_minimum_size = Vector2(190, 84)
+	_primary_btn.add_theme_font_size_override("font_size", 24)
 	_primary_btn.button_down.connect(_on_primary_down)
 	_primary_btn.button_up.connect(_on_primary_up)
 	bot_row.add_child(_primary_btn)
+
+
+func _cycle_owned_lure() -> void:
+	var owned: Array = SaveManager.data.get("owned_lures", ["earthworm"])
+	if owned.size() <= 1:
+		modals.open_shop(2)
+		return
+	var cur := String(SaveManager.data.get("equipped_lure", "earthworm"))
+	var idx := owned.find(cur)
+	var next_id: String = owned[(idx + 1) % owned.size()]
+	SaveManager.buy_or_equip_lure(next_id)
+	AudioManager.play_sfx("ui_tap")
+	show_toast("Lure: %s" % String(GameDatabase.get_lure(next_id).get("name", next_id)))
+
+
+func _refresh_quick_lure_label() -> void:
+	var lid := String(SaveManager.data.get("equipped_lure", "earthworm"))
+	var lname := String(GameDatabase.get_lure(lid).get("name", "Earthworm"))
+	_lure_quick_btn.text = "Lure: %s ▾" % lname
 
 
 func _apply_safe_area_margins() -> void:
@@ -368,8 +432,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("action_cast"):
 		_on_primary_down()
+		return
 	elif event.is_action_released("action_cast"):
 		_on_primary_up()
+		return
+
+	# Touch-Anywhere & Direct Drag-to-Aim on open water!
+	if event is InputEventScreenTouch or event is InputEventMouseButton:
+		var pressed: bool = event.pressed
+		var pos: Vector2 = event.position
+		if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if pressed:
+			# Ignore top HUD strip & bottom button strip so UI clicks never conflict
+			if pos.y < 140.0 or pos.y > 1060.0:
+				return
+			_touch_active_on_world = true
+			match world.fishing_state:
+				"SAILING":
+					world.begin_drag_aim(pos)
+				"LURE_ACTIVE":
+					world.twitch_lure()
+				"BITE_WINDOW":
+					world.attempt_set_hook()
+				"REEL_DUEL":
+					if not world.attempt_aerial_counter():
+						world.set_reeling(true)
+		else:
+			if _touch_active_on_world:
+				_touch_active_on_world = false
+				if world.fishing_state == "AIMING":
+					world.release_cast()
+				elif world.fishing_state == "REEL_DUEL":
+					world.set_reeling(false)
+	elif (event is InputEventScreenDrag or event is InputEventMouseMotion) and _touch_active_on_world:
+		if world.fishing_state == "AIMING":
+			world.update_drag_aim(event.position)
 
 
 func _on_primary_down() -> void:
@@ -383,7 +481,8 @@ func _on_primary_down() -> void:
 		"BITE_WINDOW":
 			world.attempt_set_hook()
 		"REEL_DUEL":
-			world.set_reeling(true)
+			if not world.attempt_aerial_counter():
+				world.set_reeling(true)
 
 
 func _on_primary_up() -> void:
@@ -400,8 +499,11 @@ func _on_fishing_state_changed(st: String) -> void:
 	_sail_right_btn.visible = sailing
 	_sonar_btn.visible = sailing or st == "LURE_ACTIVE"
 	_sailing_dock.visible = sailing
+	_lure_quick_btn.visible = sailing
 	_lure_pill.visible = (st == "LURE_ACTIVE")
+	_sink_btn.visible = (st == "LURE_ACTIVE")
 	_duel_panel.visible = (st == "REEL_DUEL")
+	_counter_btn.visible = false
 	_secondary_btn.visible = (st in ["LURE_ACTIVE", "CASTING"])
 	_primary_btn.visible = (st != "LANDING")
 
@@ -415,7 +517,7 @@ func _on_fishing_state_changed(st: String) -> void:
 		"CASTING":
 			_primary_btn.text = "CASTING..."
 		"LURE_ACTIVE":
-			_primary_btn.text = "TWITCH / JIG"
+			_primary_btn.text = "JIG / TWITCH"
 			ThemeManager.style_primary_button(_primary_btn, 28)
 		"BITE_WINDOW":
 			_primary_btn.text = "SET HOOK NOW!"
@@ -440,9 +542,13 @@ func _on_lure_depth_updated(depth_m: float, depth_zone: String, in_hotspot: bool
 	_lure_lbl.text = "%.1fm • %s%s" % [depth_m, depth_zone, hs]
 
 
-func _on_duel_updated(tension_v: float, s_min: float, s_max: float, progress: float, dist_m: float, is_surging: bool, fish_hint: String) -> void:
+func _on_duel_updated(tension_v: float, s_min: float, s_max: float, progress: float, dist_m: float, is_surging: bool, fish_hint: String, counter_ready: bool, snag_risk: bool) -> void:
 	_duel_dist_lbl.text = "%.1fm → Boat" % dist_m
-	if is_surging:
+	_counter_btn.visible = counter_ready
+	if snag_risk:
+		_duel_status_lbl.text = "SNAG RISK! REEL UP!"
+		_duel_status_pill.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#C96B16"), Color("#8A4409"), Color("#632E04"), 12, 6))
+	elif is_surging:
 		_duel_status_lbl.text = "SURGING! RELEASE REEL!"
 		_duel_status_pill.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#D64541"), Color("#942926"), Color("#781D1A"), 12, 6))
 	else:
@@ -465,7 +571,6 @@ func _on_fish_escaped(reason: String) -> void:
 
 
 func _on_banner_changed(visible_now: bool, height_px: int) -> void:
-	# Cleanly reserves top SafeArea space ONLY when native Android AdMob banner is displayed
 	_admob_spacer.custom_minimum_size = Vector2(0, height_px if (visible_now and not SaveManager.is_remove_ads_owned()) else 0)
 
 

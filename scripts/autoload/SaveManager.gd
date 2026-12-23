@@ -6,6 +6,7 @@ signal coins_changed(new_coins: int)
 signal gear_changed()
 signal biome_changed(biome_id: String)
 signal achievement_unlocked(ach: Dictionary)
+signal mission_completed(mission: Dictionary)
 signal entitlement_changed(remove_ads: bool)
 signal aquarium_changed()
 signal traps_changed()
@@ -56,6 +57,10 @@ func _default_data() -> Dictionary:
 		"daily": {
 			"streak_day": 0,
 			"last_claim_ymd": ""
+		},
+		"daily_missions": {
+			"ymd": "",
+			"items": []
 		},
 		"entitlements": {
 			"remove_ads": false
@@ -436,3 +441,57 @@ func claim_daily_reward() -> Dictionary:
 	data["daily"]["last_claim_ymd"] = get_today_ymd()
 	add_coins(int(reward.get("amount", 100)))
 	return reward
+
+
+func get_daily_missions() -> Array:
+	var today := get_today_ymd()
+	var dm: Dictionary = data.get("daily_missions", {})
+	if String(dm.get("ymd", "")) != today or (dm.get("items", []) as Array).is_empty():
+		var pool := [
+			{"id": "m_catch3", "title": "Morning Haul", "desc": "Land 3 fish in any biome", "kind": "any_catch", "target": 3, "progress": 0, "reward": 140, "claimed": false},
+			{"id": "m_hotspot", "title": "Hotspot Hunter", "desc": "Catch 2 fish inside active Hotspots", "kind": "hotspot_catch", "target": 2, "progress": 0, "reward": 180, "claimed": false},
+			{"id": "m_deep", "title": "Deep Explorer", "desc": "Catch 1 fish from Deep water", "kind": "deep_catch", "target": 1, "progress": 0, "reward": 160, "claimed": false},
+			{"id": "m_trophy", "title": "Big Catch", "desc": "Land 1 Trophy or Giant fish", "kind": "trophy_catch", "target": 1, "progress": 0, "reward": 220, "claimed": false},
+			{"id": "m_counter", "title": "Reflex Angler", "desc": "Score 1 Aerial Counter or Bottle Discovery", "kind": "skill_bonus", "target": 1, "progress": 0, "reward": 190, "claimed": false},
+		]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = today.hash()
+		var chosen: Array = []
+		chosen.append(pool[0].duplicate(true))
+		var rest := [pool[1], pool[2], pool[3], pool[4]]
+		for _i in range(2):
+			var idx := rng.randi() % rest.size()
+			chosen.append(rest[idx].duplicate(true))
+			rest.remove_at(idx)
+		data["daily_missions"] = {"ymd": today, "items": chosen}
+		save_game()
+	return data["daily_missions"]["items"]
+
+
+func advance_daily_missions(kind: String, amount: int = 1) -> void:
+	var items := get_daily_missions()
+	var changed := false
+	for m in items:
+		if String(m["kind"]) == kind and not bool(m["claimed"]):
+			var prev := int(m["progress"])
+			var tgt := int(m["target"])
+			if prev < tgt:
+				m["progress"] = mini(tgt, prev + amount)
+				changed = true
+				if int(m["progress"]) >= tgt:
+					mission_completed.emit(m)
+	if changed:
+		save_game()
+
+
+func claim_daily_mission(index: int) -> int:
+	var items := get_daily_missions()
+	if index < 0 or index >= items.size():
+		return 0
+	var m: Dictionary = items[index]
+	if bool(m["claimed"]) or int(m["progress"]) < int(m["target"]):
+		return 0
+	m["claimed"] = true
+	var rew := int(m["reward"])
+	add_coins(rew)
+	return rew

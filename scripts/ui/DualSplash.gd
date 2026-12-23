@@ -1,17 +1,18 @@
 extends Control
-## DualSplash — Standar F7 Developer Sequential Dual Splash Screen (Portrait 720x1280):
-## 1) "Wild Waters: 2D Boat Fishing" hand-painted gouache title splash with Rubik-Bold emblem
-## 2) Official "F7 Developer" portrait brand ident (silent Ogg Theora + crisp PNG fallback).
+## DualSplash — Standar F7 Developer Sequential Dual Movie Intro (Portrait 720x1280):
+## 1) Real 10s Animated Opening Cinematic Movie ("Wild Waters: 2D Boat Fishing", assets/movies/wild_waters_intro.ogv)
+##    with zero-instrument natural soundscape + crisp "Skip ▶" pill button.
+## 2) Official "F7 Developer" Portrait Brand Movie (assets/brand/f7_splash_portrait.ogv) on #07060C.
 
-const GAME_SPLASH_DURATION := 2.6
+const INTRO_SAFETY_TIMEOUT := 11.2
 const F7_SAFETY_TIMEOUT := 5.0
 
-var _stage: int = 0
-var _game_layer: Control
-var _game_art: TextureRect
-var _f7_layer: Control
-var _video_player: VideoStreamPlayer
+var _stage: int = 0 # 0 = Opening Cinematic Movie, 1 = F7 Brand Movie, 2 = Done
+var _intro_player: VideoStreamPlayer
+var _intro_fallback: TextureRect
+var _f7_player: VideoStreamPlayer
 var _f7_fallback: TextureRect
+var _skip_btn: Button
 var _fade_rect: ColorRect
 var _stage_timer: Timer
 
@@ -19,7 +20,7 @@ var _stage_timer: Timer
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
-	_start_game_splash()
+	_start_intro_movie()
 
 
 func _build_ui() -> void:
@@ -28,84 +29,62 @@ func _build_ui() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	# === SPLASH 1: Wild Waters ===
-	_game_layer = Control.new()
-	_game_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_game_layer)
-
-	_game_art = TextureRect.new()
-	_game_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_game_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_game_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# === MOVIE 1: Wild Waters 10s Portrait Cinematic Intro ===
+	_intro_fallback = TextureRect.new()
+	_intro_fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_intro_fallback.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_intro_fallback.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists("res://assets/art/ui/title_splash_bg.png"):
-		_game_art.texture = load("res://assets/art/ui/title_splash_bg.png")
-	_game_layer.add_child(_game_art)
+		_intro_fallback.texture = load("res://assets/art/ui/title_splash_bg.png")
+	add_child(_intro_fallback)
 
-	# Handcrafted floating title emblem (no clunky white rectangle — crisp shaded storybook typography!)
-	var title_wrap := VBoxContainer.new()
-	title_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_wrap.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title_wrap.offset_left = -310
-	title_wrap.offset_right = 310
-	title_wrap.offset_top = 120
-	title_wrap.offset_bottom = 300
-	_game_layer.add_child(title_wrap)
+	_intro_player = VideoStreamPlayer.new()
+	_intro_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_intro_player.expand = true
+	var amb_vol := float(SaveManager.get_setting("ambience_volume", 0.78))
+	_intro_player.volume_db = linear_to_db(maxf(0.0001, amb_vol * 0.85)) if amb_vol > 0.02 else -80.0
+	if ResourceLoader.exists("res://assets/movies/wild_waters_intro.ogv"):
+		var s := load("res://assets/movies/wild_waters_intro.ogv")
+		if s is VideoStream:
+			_intro_player.stream = s
+	_intro_player.finished.connect(_start_f7_movie)
+	add_child(_intro_player)
 
-	var main_lbl := ThemeManager.make_bold_label("WILD WATERS", 64, Color("#FFFBF0"))
-	main_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	main_lbl.add_theme_color_override("font_outline_color", Color("#124743"))
-	main_lbl.add_theme_constant_override("outline_size", 14)
-	main_lbl.add_theme_color_override("font_shadow_color", Color(0.05, 0.16, 0.18, 0.45))
-	main_lbl.add_theme_constant_override("shadow_offset_y", 6)
-	title_wrap.add_child(main_lbl)
-
-	var pill_center := CenterContainer.new()
-	title_wrap.add_child(pill_center)
-	var sub_pill := PanelContainer.new()
-	sub_pill.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color(0.09, 0.44, 0.41, 0.90), Color("#E8D8B5"), Color("#0A2E2B"), 24, 10))
-	pill_center.add_child(sub_pill)
-	var sub_lbl := ThemeManager.make_bold_label("  2D BOAT FISHING  ", 22, Color("#FFF9E8"))
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_pill.add_child(sub_lbl)
-
-	var skip_hint := ThemeManager.make_bold_label("Tap anywhere to play", 22, Color("#FFFDF5"))
-	skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	skip_hint.add_theme_color_override("font_outline_color", Color("#0E2D33"))
-	skip_hint.add_theme_constant_override("outline_size", 6)
-	skip_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	skip_hint.offset_top = -84
-	skip_hint.offset_bottom = -36
-	_game_layer.add_child(skip_hint)
-
-	# === SPLASH 2: Official F7 Developer Portrait Brand Ident ===
-	_f7_layer = Control.new()
-	_f7_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_f7_layer.visible = false
-	add_child(_f7_layer)
-
-	var f7_bg := ColorRect.new()
-	f7_bg.color = Color("#07060C")
-	f7_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_f7_layer.add_child(f7_bg)
-
+	# === MOVIE 2: Official F7 Developer Portrait Brand Movie ===
 	_f7_fallback = TextureRect.new()
 	_f7_fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_f7_fallback.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_f7_fallback.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_f7_fallback.visible = false
 	if ResourceLoader.exists("res://assets/brand/f7_splash_final_frame_portrait.png"):
 		_f7_fallback.texture = load("res://assets/brand/f7_splash_final_frame_portrait.png")
-	_f7_layer.add_child(_f7_fallback)
+	add_child(_f7_fallback)
 
-	_video_player = VideoStreamPlayer.new()
-	_video_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_video_player.expand = true
-	_video_player.volume_db = -80.0
+	_f7_player = VideoStreamPlayer.new()
+	_f7_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_f7_player.expand = true
+	_f7_player.visible = false
+	_f7_player.volume_db = -80.0 # Strictly silent per zero-musical-instruments preference
 	if ResourceLoader.exists("res://assets/brand/f7_splash_portrait.ogv"):
-		var stream := load("res://assets/brand/f7_splash_portrait.ogv")
-		if stream is VideoStream:
-			_video_player.stream = stream
-	_video_player.finished.connect(_go_to_main_game)
-	_f7_layer.add_child(_video_player)
+		var s2 := load("res://assets/brand/f7_splash_portrait.ogv")
+		if s2 is VideoStream:
+			_f7_player.stream = s2
+	_f7_player.finished.connect(_go_to_main_game)
+	add_child(_f7_player)
+
+	# Crisp floating Skip Pill Button (top-right inside SafeArea)
+	_skip_btn = Button.new()
+	_skip_btn.text = "Skip ▶"
+	_skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_skip_btn.offset_left = -152
+	_skip_btn.offset_right = -24
+	_skip_btn.offset_top = 48
+	_skip_btn.offset_bottom = 98
+	_skip_btn.add_theme_font_size_override("font_size", 19)
+	_skip_btn.add_theme_stylebox_override("normal", ThemeManager.make_bevel_button(Color(0.08, 0.14, 0.17, 0.72), Color(0.92, 0.96, 0.94, 0.55), 22, 16, 8))
+	_skip_btn.add_theme_color_override("font_color", Color("#FFFBF0"))
+	_skip_btn.pressed.connect(_advance_stage)
+	add_child(_skip_btn)
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.color = Color("#07060C")
@@ -118,49 +97,63 @@ func _build_ui() -> void:
 	add_child(_stage_timer)
 
 
-func _start_game_splash() -> void:
+func _start_intro_movie() -> void:
 	_stage = 0
-	_game_layer.visible = true
-	_f7_layer.visible = false
 	_fade_rect.modulate.a = 1.0
 	var tw := create_tween()
-	tw.tween_property(_fade_rect, "modulate:a", 0.0, 0.50)
-	_stage_timer.timeout.connect(_on_game_splash_timeout, CONNECT_ONE_SHOT)
-	_stage_timer.start(GAME_SPLASH_DURATION)
+	tw.tween_property(_fade_rect, "modulate:a", 0.0, 0.35)
+
+	if _intro_player.stream != null and DisplayServer.get_name() != "headless":
+		_intro_fallback.visible = false
+		_intro_player.visible = true
+		_intro_player.play()
+		_stage_timer.timeout.connect(_start_f7_movie, CONNECT_ONE_SHOT)
+		_stage_timer.start(INTRO_SAFETY_TIMEOUT)
+	else:
+		_intro_fallback.visible = true
+		_intro_player.visible = false
+		_stage_timer.timeout.connect(_start_f7_movie, CONNECT_ONE_SHOT)
+		_stage_timer.start(2.2)
 
 
-func _on_game_splash_timeout() -> void:
-	if _stage == 0:
-		_start_f7_splash()
-
-
-func _start_f7_splash() -> void:
+func _start_f7_movie() -> void:
 	if _stage >= 1:
 		return
 	_stage = 1
 	_stage_timer.stop()
+	if _intro_player.is_playing():
+		_intro_player.stop()
+
 	var tw := create_tween()
-	tw.tween_property(_fade_rect, "modulate:a", 1.0, 0.25)
+	tw.tween_property(_fade_rect, "modulate:a", 1.0, 0.22)
 	tw.tween_callback(func():
-		_game_layer.visible = false
-		_f7_layer.visible = true
-		if _video_player.stream != null and DisplayServer.get_name() != "headless":
+		_intro_player.visible = false
+		_intro_fallback.visible = false
+		if _f7_player.stream != null and DisplayServer.get_name() != "headless":
 			_f7_fallback.visible = false
-			_video_player.play()
+			_f7_player.visible = true
+			_f7_player.play()
+			_stage_timer.timeout.connect(_go_to_main_game, CONNECT_ONE_SHOT)
+			_stage_timer.start(F7_SAFETY_TIMEOUT)
 		else:
 			_f7_fallback.visible = true
-		_stage_timer.timeout.connect(_go_to_main_game, CONNECT_ONE_SHOT)
-		_stage_timer.start(F7_SAFETY_TIMEOUT if _video_player.is_playing() else 2.0)
+			_f7_player.visible = false
+			_stage_timer.timeout.connect(_go_to_main_game, CONNECT_ONE_SHOT)
+			_stage_timer.start(2.0)
 	)
-	tw.tween_property(_fade_rect, "modulate:a", 0.0, 0.22)
+	tw.tween_property(_fade_rect, "modulate:a", 0.0, 0.20)
+
+
+func _advance_stage() -> void:
+	if _stage == 0:
+		_start_f7_movie()
+	elif _stage == 1:
+		_go_to_main_game()
 
 
 func _input(event: InputEvent) -> void:
-	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed):
-		if _stage == 0:
-			_start_f7_splash()
-		elif _stage == 1:
-			_go_to_main_game()
+	if event is InputEventKey and event.pressed:
+		_advance_stage()
 
 
 func _go_to_main_game() -> void:
@@ -168,8 +161,10 @@ func _go_to_main_game() -> void:
 		return
 	_stage = 2
 	_stage_timer.stop()
-	if _video_player.is_playing():
-		_video_player.stop()
+	if _intro_player.is_playing():
+		_intro_player.stop()
+	if _f7_player.is_playing():
+		_f7_player.stop()
 	var tw := create_tween()
 	tw.tween_property(_fade_rect, "modulate:a", 1.0, 0.24)
 	tw.tween_callback(func():

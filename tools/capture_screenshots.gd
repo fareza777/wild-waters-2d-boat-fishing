@@ -31,21 +31,25 @@ func _capture_all() -> void:
 	# Mark onboarding done temporarily for clean gameplay shots, and add sample Fishpedia & Aquarium entries
 	sm.set_setting("onboarding_done", true)
 
-	# 1. DualSplash (Title Splash)
+	# 1. DualSplash (Opening Cinematic Movie Frame!)
 	var splash_scene := load("res://scenes/splash/DualSplash.tscn") as PackedScene
 	var splash_inst := splash_scene.instantiate()
 	root.add_child(splash_inst)
-	await _wait_frames(38) # Wait for fade-in to finish
+	await _wait_frames(32)
 	await _snap("01_title_splash.png")
 	splash_inst.queue_free()
 	await _wait_frames(4)
 
-	# 2. MainGame — Emerald River Open-Water Split-View
+	# 2. MainGame — Emerald River Night with Glowing Boat Bow Lantern + Baitfish!
 	var main_scene := load("res://scenes/game/MainGame.tscn") as PackedScene
 	var main_inst := main_scene.instantiate()
 	root.add_child(main_inst)
+	main_inst.world.time_index = 3 # Night with glowing amber lantern + stars + moon!
+	main_inst.world._compute_environment_targets(true)
 	await _wait_frames(20)
 	await _snap("02_emerald_river_gameplay.png")
+	main_inst.world.time_index = 0 # Back to Morning daylight for remaining shots
+	main_inst.world._compute_environment_targets(true)
 
 	# 3. MainGame — Timed BITE STRIKE (!) Window + Sonar
 	var world = main_inst.world
