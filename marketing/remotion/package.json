@@ -1,0 +1,22 @@
+{
+  "name": "wild-waters-marketing-studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio",
+    "render:icon": "remotion still src/index.ts AppIcon1024 ../playstore/app_icon_1024.png --image-format=png",
+    "render:banner": "remotion still src/index.ts FeatureBanner ../playstore/feature_graphic_1024x500.png --image-format=png",
+    "render:portrait": "remotion render src/index.ts PromoPortrait ../videos/WildWaters_Promo_Portrait_1080x1920.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p",
+    "render:landscape": "remotion render src/index.ts PromoLandscape ../videos/WildWaters_Promo_Landscape_1920x1080.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.242",
+    "@remotion/cli": "^4.0.242"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "typescript": "^5.6.3"
+  }
+}

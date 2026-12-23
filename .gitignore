@@ -28,3 +28,7 @@ __pycache__/
 *.pyc
 *.tmp
 *.bak
+
+# Remotion Marketing Studio dependencies & build cache
+marketing/remotion/node_modules/
+marketing/remotion/out/
