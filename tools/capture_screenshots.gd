@@ -24,7 +24,7 @@ func _snap(filename: String) -> void:
 
 func _capture_all() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
-	DisplayServer.window_set_size(Vector2i(1280, 720))
+	DisplayServer.window_set_size(Vector2i(540, 960))
 
 	var sm := root.get_node("SaveManager")
 	var gdb := root.get_node("GameDatabase")

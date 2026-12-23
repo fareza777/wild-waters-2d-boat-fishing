@@ -58,10 +58,10 @@ func _build_ui() -> void:
 	sb.shadow_size = 14
 	title_box.add_theme_stylebox_override("panel", sb)
 	title_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title_box.offset_left = -290
-	title_box.offset_right = 290
-	title_box.offset_top = 48
-	title_box.offset_bottom = 178
+	title_box.offset_left = -280
+	title_box.offset_right = 280
+	title_box.offset_top = 128
+	title_box.offset_bottom = 264
 	_game_layer.add_child(title_box)
 
 	var tv := VBoxContainer.new()
@@ -107,16 +107,16 @@ func _build_ui() -> void:
 	_f7_fallback.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_f7_fallback.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_f7_fallback.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if ResourceLoader.exists("res://assets/brand/f7_splash_final_frame.png"):
-		_f7_fallback.texture = load("res://assets/brand/f7_splash_final_frame.png")
+	if ResourceLoader.exists("res://assets/brand/f7_splash_final_frame_portrait.png"):
+		_f7_fallback.texture = load("res://assets/brand/f7_splash_final_frame_portrait.png")
 	_f7_layer.add_child(_f7_fallback)
 
 	_video_player = VideoStreamPlayer.new()
 	_video_player.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_video_player.expand = true
 	_video_player.volume_db = -80.0 # Strictly silent per zero-musical-instruments rule
-	if ResourceLoader.exists("res://assets/brand/f7_splash.ogv"):
-		var stream := load("res://assets/brand/f7_splash.ogv")
+	if ResourceLoader.exists("res://assets/brand/f7_splash_portrait.ogv"):
+		var stream := load("res://assets/brand/f7_splash_portrait.ogv")
 		if stream is VideoStream:
 			_video_player.stream = stream
 	_video_player.finished.connect(_go_to_main_game)

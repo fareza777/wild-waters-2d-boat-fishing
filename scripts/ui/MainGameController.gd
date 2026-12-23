@@ -1,6 +1,7 @@
 extends Node
-## MainGameController — Connects FishingWorld, SafeArea HUD, AdMob SafeArea Banner,
-## Context-Sensitive Touch Controls, Reel Tension Duel Gauge, and ModalsManager.
+## MainGameController — Portrait-First (720x1280) Mobile HUD & One-Handed Ergonomics.
+## Connects FishingWorld, SafeArea AdMob Banner (320x50), 2-Row Compact Top HUD,
+## Context Reel Tension Gauge, Thumb Controls, and ModalsManager.
 
 var world: FishingWorld
 var ui_layer: CanvasLayer
@@ -45,7 +46,6 @@ func _ready() -> void:
 	ui_layer.add_child(modals)
 	modals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Wire world & manager signals
 	world.state_changed.connect(_on_fishing_state_changed)
 	world.environment_changed.connect(_on_environment_changed)
 	world.lure_depth_updated.connect(_on_lure_depth_updated)
@@ -57,7 +57,7 @@ func _ready() -> void:
 	SaveManager.coins_changed.connect(_update_coins)
 	SaveManager.achievement_unlocked.connect(func(ach: Dictionary):
 		AudioManager.play_sfx("catch")
-		show_toast("Achievement Unlocked: %s (+%d Coins)!" % [String(ach["title"]), int(ach["reward"])])
+		show_toast("Achievement: %s (+%d Coins)!" % [String(ach["title"]), int(ach["reward"])])
 	)
 	ThemeManager.theme_changed.connect(func(_tid: String): _apply_hud_theme())
 	MonetizationManager.banner_visibility_changed.connect(_on_banner_changed)
@@ -68,10 +68,7 @@ func _ready() -> void:
 	_on_environment_changed(world.get_time_name(), world.get_weather_name(), String(world.current_biome.get("name", "Emerald River")))
 	_on_fishing_state_changed("SAILING")
 
-	# SafeArea AdMob banner initialization (auto-hidden if Remove Ads owned)
 	MonetizationManager.show_banner()
-
-	# First-time onboarding OR Offline Trap Welcome Back modal
 	call_deferred("_check_startup_modals")
 
 
@@ -88,7 +85,7 @@ func _check_startup_modals() -> void:
 
 func _build_hud() -> void:
 	safe_root = MarginContainer.new()
-	safe_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	safe_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_safe_area_margins()
 	ui_layer.add_child(safe_root)
@@ -98,25 +95,25 @@ func _build_hud() -> void:
 	root_v.add_theme_constant_override("separation", 8)
 	safe_root.add_child(root_v)
 
-	# 1. Policy-Compliant SafeArea AdMob Banner Strip (top-center, never overlapping Android nav bar or gameplay buttons!)
+	# 1. Policy-Compliant SafeArea Mobile AdMob Banner (320x50 centered at top)
 	var banner_center := CenterContainer.new()
 	banner_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(banner_center)
 
 	banner_panel = PanelContainer.new()
-	banner_panel.custom_minimum_size = Vector2(468, 46)
+	banner_panel.custom_minimum_size = Vector2(440, 48)
 	banner_center.add_child(banner_panel)
 
 	var b_row := HBoxContainer.new()
 	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	b_row.add_theme_constant_override("separation", 14)
+	b_row.add_theme_constant_override("separation", 10)
 	banner_panel.add_child(b_row)
 	var b_lbl := Label.new()
-	b_lbl.text = "AdMob SafeArea Banner Slot"
+	b_lbl.text = "AdMob Banner (SafeArea)"
 	b_lbl.add_theme_font_size_override("font_size", 13)
 	b_row.add_child(b_lbl)
 	var rm_btn := Button.new()
-	rm_btn.text = "Remove Ads (USD 4.99)"
+	rm_btn.text = "Remove Ads ($4.99)"
 	rm_btn.add_theme_font_size_override("font_size", 12)
 	rm_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_tap")
@@ -124,33 +121,40 @@ func _build_hud() -> void:
 	)
 	b_row.add_child(rm_btn)
 
-	# 2. Compact Top Navigation Bar (Light Mode Daylight Cards)
-	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 8)
-	root_v.add_child(top_bar)
+	# 2. Compact Row 1: Biome, Weather/Time, Coins, Settings
+	var top_row_1 := HBoxContainer.new()
+	top_row_1.add_theme_constant_override("separation", 6)
+	root_v.add_child(top_row_1)
 
 	_biome_btn = Button.new()
 	_biome_btn.text = "Emerald River"
+	_biome_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_biome_btn.clip_text = true
 	_biome_btn.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); modals.open_biomes())
-	top_bar.add_child(_biome_btn)
+	top_row_1.add_child(_biome_btn)
 
 	_env_btn = Button.new()
 	_env_btn.text = "Morning • Clear"
-	_env_btn.tooltip_text = "Tap to rest & shift time of day"
 	_env_btn.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); world.cycle_time_weather_manual())
-	top_bar.add_child(_env_btn)
+	top_row_1.add_child(_env_btn)
 
 	var coin_pill := PanelContainer.new()
-	top_bar.add_child(coin_pill)
+	top_row_1.add_child(coin_pill)
 	_coins_lbl = Label.new()
 	_coins_lbl.text = "100 Coins"
-	_coins_lbl.add_theme_font_size_override("font_size", 16)
+	_coins_lbl.add_theme_font_size_override("font_size", 15)
 	coin_pill.add_child(_coins_lbl)
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_child(spacer)
+	var gear_btn := Button.new()
+	gear_btn.text = "⚙"
+	gear_btn.custom_minimum_size = Vector2(46, 0)
+	gear_btn.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); modals.open_settings_and_about())
+	top_row_1.add_child(gear_btn)
+
+	# 3. Compact Row 2: Clean 6-button Feature Dock (Shop, Fishpedia, Aquarium, Traps, Daily, Awards)
+	var top_row_2 := HBoxContainer.new()
+	top_row_2.add_theme_constant_override("separation", 6)
+	root_v.add_child(top_row_2)
 
 	var nav_defs := [
 		["Shop", func(): modals.open_shop(0)],
@@ -159,18 +163,19 @@ func _build_hud() -> void:
 		["Traps", func(): modals.open_traps(false)],
 		["Daily", func(): modals.open_daily_rewards()],
 		["Awards", func(): modals.open_achievements()],
-		["⚙", func(): modals.open_settings_and_about()],
 	]
 	for item in nav_defs:
 		var nb := Button.new()
 		nb.text = String(item[0])
+		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nb.add_theme_font_size_override("font_size", 14)
 		var cb: Callable = item[1]
 		nb.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); cb.call())
-		top_bar.add_child(nb)
+		top_row_2.add_child(nb)
 		if String(item[0]) == "Daily":
 			_daily_btn = nb
 
-	# 3. Toast notification banner (centered below HUD)
+	# 4. Toast Banner
 	var toast_center := CenterContainer.new()
 	toast_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(toast_center)
@@ -180,7 +185,7 @@ func _build_hud() -> void:
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_center.add_child(_toast_panel)
 	_toast_lbl = Label.new()
-	_toast_lbl.add_theme_font_size_override("font_size", 15)
+	_toast_lbl.add_theme_font_size_override("font_size", 14)
 	_toast_panel.add_child(_toast_lbl)
 
 	_toast_timer = Timer.new()
@@ -188,130 +193,122 @@ func _build_hud() -> void:
 	_toast_timer.timeout.connect(func(): _toast_panel.visible = false)
 	add_child(_toast_timer)
 
-	# Middle flexible spacer so the open-water split-view remains 100% unobstructed!
+	# Flexible open-water viewing window
 	var mid_spacer := Control.new()
 	mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(mid_spacer)
 
-	# 4. Bottom Touch Controls & Context Gauges (strictly inside SafeArea)
-	var bot_row := HBoxContainer.new()
-	bot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bot_row.add_theme_constant_override("separation", 12)
-	root_v.add_child(bot_row)
-
-	# Bottom-Left: Boat Sailing & Sonar
-	var left_controls := HBoxContainer.new()
-	left_controls.add_theme_constant_override("separation", 8)
-	bot_row.add_child(left_controls)
-
-	_sail_left_btn = Button.new()
-	_sail_left_btn.text = "◀ Sail"
-	_sail_left_btn.custom_minimum_size = Vector2(96, 62)
-	_sail_left_btn.button_down.connect(func(): world.move_input = -1.0)
-	_sail_left_btn.button_up.connect(func(): if world.move_input < 0.0: world.move_input = 0.0)
-	left_controls.add_child(_sail_left_btn)
-
-	_sail_right_btn = Button.new()
-	_sail_right_btn.text = "Sail ▶"
-	_sail_right_btn.custom_minimum_size = Vector2(96, 62)
-	_sail_right_btn.button_down.connect(func(): world.move_input = 1.0)
-	_sail_right_btn.button_up.connect(func(): if world.move_input > 0.0: world.move_input = 0.0)
-	left_controls.add_child(_sail_right_btn)
-
-	_sonar_btn = Button.new()
-	_sonar_btn.text = "Sonar"
-	_sonar_btn.custom_minimum_size = Vector2(84, 62)
-	_sonar_btn.pressed.connect(func(): world.trigger_sonar_ping())
-	left_controls.add_child(_sonar_btn)
-
-	# Bottom-Center: Lure Depth Pill OR Reel Tension Duel Gauge
-	var center_box := CenterContainer.new()
-	center_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bot_row.add_child(center_box)
+	# 5. Context Gauge Stack (Lure Depth Pill OR Reel Tension Duel Bar) right above thumb buttons
+	var gauge_center := CenterContainer.new()
+	gauge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(gauge_center)
 
 	_lure_pill = PanelContainer.new()
 	_lure_pill.visible = false
-	center_box.add_child(_lure_pill)
+	gauge_center.add_child(_lure_pill)
 	_lure_lbl = Label.new()
 	_lure_lbl.text = "Depth: 2.0m (Shallow)"
-	_lure_lbl.add_theme_font_size_override("font_size", 15)
+	_lure_lbl.add_theme_font_size_override("font_size", 16)
 	_lure_pill.add_child(_lure_lbl)
 
 	_duel_panel = PanelContainer.new()
 	_duel_panel.visible = false
-	_duel_panel.custom_minimum_size = Vector2(360, 74)
-	center_box.add_child(_duel_panel)
+	_duel_panel.custom_minimum_size = Vector2(580, 86)
+	gauge_center.add_child(_duel_panel)
 	var dv := VBoxContainer.new()
-	dv.add_theme_constant_override("separation", 5)
+	dv.add_theme_constant_override("separation", 6)
 	_duel_panel.add_child(dv)
 
 	_duel_fish_lbl = Label.new()
 	_duel_fish_lbl.text = "Reeling Fish..."
 	_duel_fish_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_duel_fish_lbl.add_theme_font_size_override("font_size", 14)
+	_duel_fish_lbl.add_theme_font_size_override("font_size", 16)
 	dv.add_child(_duel_fish_lbl)
 
-	# Tension Bar Track
 	_tension_bar = ColorRect.new()
-	_tension_bar.custom_minimum_size = Vector2(330, 18)
+	_tension_bar.custom_minimum_size = Vector2(540, 22)
 	_tension_bar.color = Color("#C94A44")
 	dv.add_child(_tension_bar)
 
 	_safe_zone_rect = ColorRect.new()
 	_safe_zone_rect.color = Color("#2FA66A")
-	_safe_zone_rect.size = Vector2(180, 18)
-	_safe_zone_rect.position = Vector2(72, 0)
+	_safe_zone_rect.size = Vector2(280, 22)
+	_safe_zone_rect.position = Vector2(120, 0)
 	_tension_bar.add_child(_safe_zone_rect)
 
 	_tension_needle = ColorRect.new()
 	_tension_needle.color = Color.WHITE
-	_tension_needle.size = Vector2(6, 22)
-	_tension_needle.position = Vector2(140, -2)
+	_tension_needle.size = Vector2(8, 26)
+	_tension_needle.position = Vector2(240, -2)
 	_tension_bar.add_child(_tension_needle)
 
 	_stamina_bar = ProgressBar.new()
-	_stamina_bar.custom_minimum_size = Vector2(330, 10)
+	_stamina_bar.custom_minimum_size = Vector2(540, 12)
 	_stamina_bar.max_value = 1.0
 	_stamina_bar.value = 1.0
 	_stamina_bar.show_percentage = false
 	dv.add_child(_stamina_bar)
 
-	# Bottom-Right: Cast / Twitch / Hold-to-Reel Action Buttons
-	var right_controls := HBoxContainer.new()
-	right_controls.add_theme_constant_override("separation", 8)
-	bot_row.add_child(right_controls)
+	# 6. Bottom Portrait One-Handed Thumb Control Bar (strictly inside Android SafeArea!)
+	var bot_row := HBoxContainer.new()
+	bot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bot_row.add_theme_constant_override("separation", 10)
+	root_v.add_child(bot_row)
+
+	_sail_left_btn = Button.new()
+	_sail_left_btn.text = "◀"
+	_sail_left_btn.custom_minimum_size = Vector2(84, 76)
+	_sail_left_btn.add_theme_font_size_override("font_size", 24)
+	_sail_left_btn.button_down.connect(func(): world.move_input = -1.0)
+	_sail_left_btn.button_up.connect(func(): if world.move_input < 0.0: world.move_input = 0.0)
+	bot_row.add_child(_sail_left_btn)
+
+	_sail_right_btn = Button.new()
+	_sail_right_btn.text = "▶"
+	_sail_right_btn.custom_minimum_size = Vector2(84, 76)
+	_sail_right_btn.add_theme_font_size_override("font_size", 24)
+	_sail_right_btn.button_down.connect(func(): world.move_input = 1.0)
+	_sail_right_btn.button_up.connect(func(): if world.move_input > 0.0: world.move_input = 0.0)
+	bot_row.add_child(_sail_right_btn)
+
+	_sonar_btn = Button.new()
+	_sonar_btn.text = "Sonar"
+	_sonar_btn.custom_minimum_size = Vector2(96, 76)
+	_sonar_btn.pressed.connect(func(): world.trigger_sonar_ping())
+	bot_row.add_child(_sonar_btn)
 
 	_secondary_btn = Button.new()
 	_secondary_btn.text = "Reel In"
-	_secondary_btn.custom_minimum_size = Vector2(92, 62)
+	_secondary_btn.custom_minimum_size = Vector2(104, 76)
 	_secondary_btn.visible = false
 	_secondary_btn.pressed.connect(func(): world.reel_back_lure())
-	right_controls.add_child(_secondary_btn)
+	bot_row.add_child(_secondary_btn)
 
 	_primary_btn = Button.new()
 	_primary_btn.text = "Hold to Cast"
-	_primary_btn.custom_minimum_size = Vector2(168, 66)
+	_primary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_primary_btn.custom_minimum_size = Vector2(180, 76)
+	_primary_btn.add_theme_font_size_override("font_size", 20)
 	_primary_btn.button_down.connect(_on_primary_down)
 	_primary_btn.button_up.connect(_on_primary_up)
-	right_controls.add_child(_primary_btn)
+	bot_row.add_child(_primary_btn)
 
 
 func _apply_safe_area_margins() -> void:
 	var pad_l := 16
 	var pad_r := 16
-	var pad_t := 10
-	var pad_b := 18 # Extra bottom clearance so Android native gesture/nav bar is never overlapped
+	var pad_t := 16
+	var pad_b := 28 # Extra clearance above Android gesture / nav bar
 	var safe := DisplayServer.get_display_safe_area()
 	var win := DisplayServer.window_get_size()
 	if win.x > 0 and win.y > 0 and safe.size.x > 0 and safe.size.y > 0:
-		var scale_x := 1280.0 / float(win.x)
-		var scale_y := 720.0 / float(win.y)
-		pad_l = maxi(pad_l, int(safe.position.x * scale_x) + 8)
-		pad_t = maxi(pad_t, int(safe.position.y * scale_y) + 6)
-		pad_r = maxi(pad_r, int((win.x - safe.end.x) * scale_x) + 8)
-		pad_b = maxi(pad_b, int((win.y - safe.end.y) * scale_y) + 16)
+		var scale_x := 720.0 / float(win.x)
+		var scale_y := 1280.0 / float(win.y)
+		pad_l = maxi(pad_l, int(safe.position.x * scale_x) + 10)
+		pad_t = maxi(pad_t, int(safe.position.y * scale_y) + 10)
+		pad_r = maxi(pad_r, int((win.x - safe.end.x) * scale_x) + 10)
+		pad_b = maxi(pad_b, int((win.y - safe.end.y) * scale_y) + 22)
 	safe_root.add_theme_constant_override("margin_left", pad_l)
 	safe_root.add_theme_constant_override("margin_right", pad_r)
 	safe_root.add_theme_constant_override("margin_top", pad_t)
@@ -397,8 +394,8 @@ func _on_duel_updated(tension_v: float, s_min: float, s_max: float, stamina: flo
 	_duel_fish_lbl.text = "%s — Keep needle in GREEN!" % fish_name
 	var w := _tension_bar.size.x
 	_safe_zone_rect.position.x = s_min * w
-	_safe_zone_rect.size.x = maxf(24.0, (s_max - s_min) * w)
-	_tension_needle.position.x = clampf(tension_v * w - 3.0, 0.0, w - 6.0)
+	_safe_zone_rect.size.x = maxf(28.0, (s_max - s_min) * w)
+	_tension_needle.position.x = clampf(tension_v * w - 4.0, 0.0, w - 8.0)
 	_stamina_bar.value = stamina
 
 

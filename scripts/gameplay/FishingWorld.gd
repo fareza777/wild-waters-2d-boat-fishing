@@ -15,9 +15,9 @@ signal fish_caught(catch_item: Dictionary, record_info: Dictionary)
 signal fish_escaped(reason: String)
 signal status_banner_requested(msg: String)
 
-const WATER_Y := 270.0
-const SEABED_Y := 700.0
-const BOAT_Y := 234.0
+const WATER_Y := 468.0
+const SEABED_Y := 1120.0
+const BOAT_Y := 430.0
 
 # Fishing states: SAILING | AIMING | CASTING | LURE_ACTIVE | REEL_DUEL
 var fishing_state: String = "SAILING"
@@ -66,6 +66,7 @@ var rain_drops: Array[Dictionary] = []
 var clouds: Array[Dictionary] = []
 
 var _camera: Camera2D
+var _sky_rect: ColorRect
 var _bg_layer: Node2D
 var _bg_sprites: Array[Sprite2D] = []
 var _water_rect: ColorRect
@@ -89,6 +90,11 @@ func _build_scene_layers() -> void:
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 6.5
 	add_child(_camera)
+
+	# 0. Soft daylight sky backdrop behind panorama
+	_sky_rect = ColorRect.new()
+	_sky_rect.z_index = -25
+	add_child(_sky_rect)
 
 	# 1. Above-water Biome Panorama container
 	_bg_layer = Node2D.new()
@@ -173,14 +179,16 @@ func load_biome(biome_id: String) -> void:
 			sp.texture = tex
 			sp.centered = false
 			sp.flip_h = (posmod(i, 2) == 1)
-			sp.position = Vector2(i * tile_w, -152.0)
+			sp.position = Vector2(i * tile_w, 34.0)
 			_bg_layer.add_child(sp)
 			_bg_sprites.append(sp)
 
+	_sky_rect.position = Vector2(-900.0, -300.0)
+	_sky_rect.size = Vector2(world_width + 1800.0, WATER_Y + 320.0)
 	_water_rect.position = Vector2(-900.0, WATER_Y)
-	_water_rect.size = Vector2(world_width + 1800.0, SEABED_Y - WATER_Y + 260.0)
-	_surface_rect.position = Vector2(-900.0, WATER_Y - 10.0)
-	_surface_rect.size = Vector2(world_width + 1800.0, 38.0)
+	_water_rect.size = Vector2(world_width + 1800.0, SEABED_Y - WATER_Y + 340.0)
+	_surface_rect.position = Vector2(-900.0, WATER_Y - 12.0)
+	_surface_rect.size = Vector2(world_width + 1800.0, 44.0)
 
 	_refresh_boat_sprite()
 	_generate_seabed_props()
@@ -264,14 +272,14 @@ func _spawn_one_fish(spawn_x: float) -> void:
 	var sonar_bonus := float(GameDatabase.get_gear_tier("sonars", SaveManager.get_gear_level("sonars")).get("hotspot_bonus", 0.0))
 	var preview := GameDatabase.generate_catch_instance(sp, in_hs, sonar_bonus)
 
-	var y_min := WATER_Y + 42.0
-	var y_max := WATER_Y + 135.0
+	var y_min := WATER_Y + 46.0
+	var y_max := WATER_Y + 210.0
 	if sp["depth_zone"] == "Mid":
-		y_min = WATER_Y + 140.0
-		y_max = WATER_Y + 265.0
+		y_min = WATER_Y + 220.0
+		y_max = WATER_Y + 420.0
 	elif sp["depth_zone"] == "Deep":
-		y_min = WATER_Y + 270.0
-		y_max = SEABED_Y - 45.0
+		y_min = WATER_Y + 430.0
+		y_max = SEABED_Y - 52.0
 
 	var fish := SwimmingFish.new()
 	_fish_container.add_child(fish)
@@ -348,6 +356,7 @@ func _apply_environment_visuals() -> void:
 		sky_mod = sky_mod.lerp(Color(0.88, 0.94, 0.96), 0.32)
 		ray_int *= 0.55
 
+	_sky_rect.color = Color(String(current_biome.get("sky_tint", "#D8F0EA"))) * sky_mod
 	for sp in _bg_sprites:
 		sp.modulate = sky_mod
 
@@ -739,9 +748,9 @@ func _step_particles_and_weather(delta: float) -> void:
 func _update_camera_and_shaders(_delta: float) -> void:
 	var target_x := boat_x
 	if fishing_state in ["CASTING", "LURE_ACTIVE", "REEL_DUEL"]:
-		target_x = lerpf(boat_x, lure_pos.x, 0.32)
-	target_x = clampf(target_x, 640.0, maxf(640.0, world_width - 640.0))
-	_camera.position = Vector2(target_x, 360.0)
+		target_x = lerpf(boat_x, lure_pos.x, 0.35)
+	target_x = clampf(target_x, 360.0, maxf(360.0, world_width - 360.0))
+	_camera.position = Vector2(target_x, 640.0)
 
 	_water_mat.set_shader_parameter("world_scroll", target_x)
 	_surface_mat.set_shader_parameter("world_scroll", target_x)
@@ -802,8 +811,8 @@ func _draw_world_details() -> void:
 		var birds := int(hs["bird_count"])
 		for b_i in range(birds):
 			var ang := t * 1.25 + phase + b_i * (TAU / float(birds))
-			var bx := hx + cos(ang) * 68.0
-			var by := 115.0 + sin(ang * 2.0) * 18.0 + b_i * 12.0
+			var bx := hx + cos(ang) * 62.0
+			var by := 275.0 + sin(ang * 2.0) * 18.0 + b_i * 14.0
 			var flap := sin(t * 8.5 + b_i * 2.1) * 5.0
 			var bird_col := Color("#2B3D45") if get_time_name() != "Night" else Color("#B8D2DE")
 			_overlay_draw.draw_line(Vector2(bx - 9.0, by - flap), Vector2(bx, by), bird_col, 2.2)
