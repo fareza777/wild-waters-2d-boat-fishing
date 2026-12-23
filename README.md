@@ -38,7 +38,8 @@ Sail freely left and right across crystal-clear layered 2D waters with a split-v
 - **Zero-Instrument Natural Soundscape**: Exclusively flowing river, lake breeze, coastal surf, rain on water, distant birds, and crisp physical SFX (cast whoosh, plop, mechanical reel clicker, splash, sonar ping). Zero instrumental background music.
 
 ### Standar F7 Developer Compliance
-- **Dual Sequential Splash Screen**: Custom *Wild Waters* title splash followed by the official *F7 Developer* brand ident (`assets/brand/f7_splash.ogv`).
+- **Native Portrait (`720x1280`) One-Handed Mobile Ergonomics**: Deep split-view underwater column, uncluttered sky, circular painted medallion icon dock, and big **Rubik Bold / Regular** mobile typography with zero walls of text.
+- **Dual Sequential Splash Screen**: Custom *Wild Waters* title splash followed by the official *F7 Developer* portrait brand ident (`assets/brand/f7_splash_portrait.ogv`).
 - **Light Mode Default + Theme Settings**: Clean airy daylight cards by default, with live switching to Dark Mode and High-Contrast Field Guide palettes persisted across sessions.
 - **Core F7 Screens**: Interactive 4-step Onboarding (skippable after Step 1), Settings, About, Google Play Rate App trigger, Shareable Trophy Catch Card PNG generator, 18 Achievements, and 7-Day Daily Rewards.
 - **Policy-Compliant Monetization**: SafeArea AdMob Banner (never overlapping Android navigation bars or controls), frequency-capped non-intrusive Interstitials (never mid-fight), optional Rewarded Ads (2x catch value / 2x trap haul), and **Remove Ads IAP (USD 4.99)** with **Restore Purchase**.

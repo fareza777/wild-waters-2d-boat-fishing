@@ -5,7 +5,7 @@ class_name SwimmingFish
 
 var species: Dictionary = {}
 var catch_preview: Dictionary = {}
-var home_depth_y: float = 420.0
+var home_depth_y: float = 650.0
 var min_x: float = 120.0
 var max_x: float = 4000.0
 var facing_dir: float = 1.0
@@ -16,7 +16,7 @@ var _turn_timer: float = 0.0
 var _fight_burst_timer: float = 0.0
 var _fight_surge: float = 0.0
 var _target_pos: Vector2 = Vector2.ZERO
-var _reveal: float = 0.32
+var _reveal: float = 0.42
 var _sonar_highlight: bool = false
 
 var _sprite: Sprite2D
@@ -35,26 +35,26 @@ func setup(sp: Dictionary, preview: Dictionary, spawn_pos: Vector2, world_min_x:
 	_turn_timer = randf_range(3.5, 9.5)
 
 	var power := float(sp.get("fight_power", 1.0))
-	base_speed = clampf(32.0 + power * 15.0 + randf_range(-6.0, 8.0), 28.0, 95.0)
+	base_speed = clampf(34.0 + power * 14.0 + randf_range(-6.0, 8.0), 28.0, 92.0)
 
 	_sprite = Sprite2D.new()
 	_sprite.texture = GameDatabase.get_fish_texture(int(sp.get("archetype", 0)))
 	add_child(_sprite)
 
-	# Visual scale proportional to species length & size tier
+	# Generous, readable mobile fish scale so species look rich and lively on phone screens
 	var len_cm := float(preview.get("length_cm", 40.0))
-	var sc := clampf(0.24 + (len_cm / 155.0) * 0.42, 0.22, 0.72)
+	var sc := clampf(0.36 + (len_cm / 150.0) * 0.48, 0.34, 0.88)
 	if preview.get("size_tier", "") == "Giant":
-		sc *= 1.14
+		sc *= 1.15
 	elif preview.get("size_tier", "") == "Trophy":
-		sc *= 1.07
+		sc *= 1.08
 	_sprite.scale = Vector2(sc, sc)
 
 	var sh := load("res://shaders/fish_swim.gdshader") as Shader
 	_shader_mat = ShaderMaterial.new()
 	_shader_mat.shader = sh
-	_shader_mat.set_shader_parameter("swim_speed", randf_range(3.6, 5.4))
-	_shader_mat.set_shader_parameter("swim_amp", 5.8)
+	_shader_mat.set_shader_parameter("swim_speed", randf_range(3.6, 5.2))
+	_shader_mat.set_shader_parameter("swim_amp", 6.0)
 	_shader_mat.set_shader_parameter("phase_offset", _phase)
 	_shader_mat.set_shader_parameter("species_tint", Color(String(sp.get("tint", "#FFFFFF"))))
 	_shader_mat.set_shader_parameter("morph_mode", int(preview.get("morph_shader_mode", 0)))
@@ -70,7 +70,7 @@ func _update_facing() -> void:
 
 
 func set_visibility_reveal(reveal: float, sonar_ring: bool) -> void:
-	_reveal = clampf(reveal, 0.16, 1.0)
+	_reveal = clampf(reveal, 0.22, 1.0)
 	_sonar_highlight = sonar_ring
 	if _shader_mat:
 		_shader_mat.set_shader_parameter("reveal_amount", _reveal)
@@ -105,12 +105,12 @@ func step_patrol(delta: float, water_y: float, seabed_y: float) -> void:
 	_phase += delta
 	if state == "curious":
 		var to_lure := _target_pos - position
-		if to_lure.length() > 8.0:
+		if to_lure.length() > 10.0:
 			facing_dir = 1.0 if to_lure.x >= 0.0 else -1.0
-			position += to_lure.normalized() * (base_speed * 1.45) * delta
+			position += to_lure.normalized() * (base_speed * 1.55) * delta
 			_update_facing()
 		if _shader_mat:
-			_shader_mat.set_shader_parameter("swim_speed", 6.8)
+			_shader_mat.set_shader_parameter("swim_speed", 7.2)
 	else:
 		_turn_timer -= delta
 		if _turn_timer <= 0.0:
@@ -119,7 +119,7 @@ func step_patrol(delta: float, water_y: float, seabed_y: float) -> void:
 				facing_dir *= -1.0
 				_update_facing()
 		position.x += facing_dir * base_speed * delta
-		position.y = lerpf(position.y, home_depth_y + sin(_phase * 1.3) * 14.0, delta * 1.8)
+		position.y = lerpf(position.y, home_depth_y + sin(_phase * 1.2) * 18.0, delta * 1.6)
 		if position.x < min_x:
 			facing_dir = 1.0
 			_update_facing()
@@ -128,11 +128,10 @@ func step_patrol(delta: float, water_y: float, seabed_y: float) -> void:
 			_update_facing()
 		if _shader_mat:
 			_shader_mat.set_shader_parameter("swim_speed", 4.2)
-	position.y = clampf(position.y, water_y + 28.0, seabed_y - 26.0)
+	position.y = clampf(position.y, water_y + 42.0, seabed_y - 44.0)
 
 
 func step_fight(delta: float, boat_pos: Vector2, is_reeling: bool, water_y: float, seabed_y: float) -> Dictionary:
-	## Executes species-specific combat AI. Returns {pull_force, did_leap}.
 	_fight_burst_timer -= delta
 	var behavior := String(species.get("behavior", "steady_pull"))
 	var power := float(species.get("fight_power", 1.0))
@@ -149,7 +148,7 @@ func step_fight(delta: float, boat_pos: Vector2, is_reeling: bool, water_y: floa
 			"acrobatic_leaper":
 				_fight_burst_timer = randf_range(1.1, 1.9)
 				_fight_surge = randf_range(0.7, 1.15)
-				if position.y < water_y + 165.0 and randf() < 0.55:
+				if position.y < water_y + 210.0 and randf() < 0.55:
 					did_leap = true
 			"heavy_thrasher":
 				_fight_burst_timer = randf_range(1.0, 1.8)
@@ -165,29 +164,27 @@ func step_fight(delta: float, boat_pos: Vector2, is_reeling: bool, water_y: floa
 
 	var move_vec := Vector2.ZERO
 	if is_reeling:
-		var reel_pull := 135.0 + float(GameDatabase.get_gear_tier("reels", SaveManager.get_gear_level("reels")).get("reel_speed", 1.0)) * 55.0
+		var reel_pull := 145.0 + float(GameDatabase.get_gear_tier("reels", SaveManager.get_gear_level("reels")).get("reel_speed", 1.0)) * 55.0
 		move_vec += to_boat.normalized() * reel_pull
 	else:
-		# Fish takes line when player eases off
 		move_vec += away_dir * (55.0 + power * 28.0) * (0.5 + _fight_surge * 0.7)
 
-	# Species directional bias
 	match behavior:
 		"deep_diver":
-			move_vec.y += (52.0 + _fight_surge * 75.0)
+			move_vec.y += (55.0 + _fight_surge * 78.0)
 		"surface_dasher":
-			move_vec.x += signf(away_dir.x if absf(away_dir.x) > 0.1 else 1.0) * (70.0 + _fight_surge * 85.0)
+			move_vec.x += signf(away_dir.x if absf(away_dir.x) > 0.1 else 1.0) * (72.0 + _fight_surge * 85.0)
 			move_vec.y -= 24.0
 		"acrobatic_leaper":
 			if did_leap:
-				position.y = water_y - 34.0
+				position.y = water_y - 44.0
 			else:
 				move_vec.y += sin(Time.get_ticks_msec() * 0.008) * 95.0
 		"heavy_thrasher":
 			move_vec += Vector2(sin(Time.get_ticks_msec() * 0.015) * 90.0, 35.0 + _fight_surge * 55.0)
 
 	position += move_vec * delta
-	position.y = clampf(position.y, water_y - 42.0 if did_leap else water_y + 18.0, seabed_y - 22.0)
+	position.y = clampf(position.y, water_y - 52.0 if did_leap else water_y + 26.0, seabed_y - 36.0)
 	position.x = clampf(position.x, min_x, max_x)
 
 	facing_dir = 1.0 if move_vec.x >= 0.0 else -1.0
@@ -203,7 +200,7 @@ func _draw() -> void:
 	if not _sonar_highlight:
 		return
 	var col: Color = GameDatabase.RARITY_COLORS.get(String(species.get("rarity", "Common")), Color("#32B3A4"))
-	var r := 28.0 + sin(Time.get_ticks_msec() * 0.006 + _phase) * 4.0
-	draw_arc(Vector2.ZERO, r, 0.0, TAU, 24, Color(col.r, col.g, col.b, 0.72), 2.2)
+	var r := 38.0 + sin(Time.get_ticks_msec() * 0.006 + _phase) * 5.0
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(col.r, col.g, col.b, 0.78), 2.8)
 	if catch_preview.get("morph_id", "standard") != "standard":
-		draw_arc(Vector2.ZERO, r + 6.0, 0.0, TAU, 24, Color(1.0, 0.88, 0.35, 0.85), 2.0)
+		draw_arc(Vector2.ZERO, r + 8.0, 0.0, TAU, 28, Color(1.0, 0.88, 0.35, 0.90), 2.4)
