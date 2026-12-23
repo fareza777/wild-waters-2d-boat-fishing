@@ -65,7 +65,7 @@ func _run_tests() -> void:
 	await process_frame
 	modals.open_shop(0)
 	await process_frame
-	modals.open_shop(4)
+	modals.open_shop(3)
 	await process_frame
 	modals.open_biomes()
 	await process_frame

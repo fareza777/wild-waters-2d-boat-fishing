@@ -195,13 +195,13 @@ func open_onboarding(step: int = 0) -> void:
 		},
 		{
 			"icon": "cast",
-			"title": "Hold to Cast, Tap to Jig",
-			"body": "Hold CAST to aim your arc, then release! Tap TWITCH to pulse your lure and draw swimming fish in."
+			"title": "Nibble, Strike & Hook!",
+			"body": "Cast near mysterious fish shadows, tap TWITCH to attract a nibble, then tap SET HOOK fast when the red (!) flashes!"
 		},
 		{
 			"icon": "trophy",
-			"title": "Stay in the Green Zone!",
-			"body": "When a fish strikes, hold REEL to pull it in and release when tension rises. Fill your 96-species Fishpedia & Aquarium!"
+			"title": "Reel All the Way Up!",
+			"body": "Hold REEL when the fish is TIRED to pull it up to your boat—release whenever it SURGES so your line never snaps!"
 		}
 	]
 	var cur: Dictionary = steps[_onboarding_step]
@@ -556,11 +556,11 @@ func open_shop(tab_idx: int = 0) -> void:
 	var root := _begin_modal("shop", "Shop • %d Coins" % SaveManager.get_coins(), "shop", 668, 980)
 
 	var tabs := GridContainer.new()
-	tabs.columns = 3
+	tabs.columns = 2
 	tabs.add_theme_constant_override("h_separation", 8)
 	tabs.add_theme_constant_override("v_separation", 8)
 	root.add_child(tabs)
-	var tab_names := ["Rod & Reel", "Line & Sonar", "Lures", "Boats", "No Ads $4.99"]
+	var tab_names := ["Rod & Reel", "Line & Sonar", "Lures & Bait", "Boats"]
 	for i in range(tab_names.size()):
 		var b := Button.new()
 		b.text = tab_names[i]
@@ -1051,17 +1051,40 @@ func open_settings_and_about() -> void:
 	var util_row := HBoxContainer.new()
 	util_row.add_theme_constant_override("separation", 10)
 	v.add_child(util_row)
-	var rest_b := Button.new()
-	rest_b.text = "Restore Purchase"
-	rest_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rest_b.custom_minimum_size = Vector2(0, 54)
-	rest_b.pressed.connect(func(): MonetizationManager.restore_purchases())
-	util_row.add_child(rest_b)
 	var tut_b := Button.new()
-	tut_b.text = "Tutorial"
-	tut_b.custom_minimum_size = Vector2(160, 54)
+	tut_b.text = "Replay Tutorial"
+	tut_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tut_b.custom_minimum_size = Vector2(0, 52)
 	tut_b.pressed.connect(func(): open_onboarding(0))
 	util_row.add_child(tut_b)
+
+	# Remove Ads IAP Card (cleanly placed inside Settings!)
+	var iap_card := PanelContainer.new()
+	iap_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF5E0"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 18, 16))
+	v.add_child(iap_card)
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 10)
+	iap_card.add_child(iv)
+	iv.add_child(ThemeManager.make_bold_label("Remove Ads Forever — %s" % MonetizationManager.REMOVE_ADS_PRICE_LABEL, 22, Color("#8F4E0C")))
+	var iap_row := HBoxContainer.new()
+	iap_row.add_theme_constant_override("separation", 10)
+	iv.add_child(iap_row)
+	var buy_ads_btn := Button.new()
+	buy_ads_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buy_ads_btn.custom_minimum_size = Vector2(0, 56)
+	if SaveManager.is_remove_ads_owned():
+		buy_ads_btn.text = "Remove Ads Active ✓"
+		buy_ads_btn.disabled = true
+	else:
+		buy_ads_btn.text = "Buy %s" % MonetizationManager.REMOVE_ADS_PRICE_LABEL
+		ThemeManager.style_warm_button(buy_ads_btn, 16)
+		buy_ads_btn.pressed.connect(func(): MonetizationManager.purchase_remove_ads())
+	iap_row.add_child(buy_ads_btn)
+	var rest_b := Button.new()
+	rest_b.text = "Restore"
+	rest_b.custom_minimum_size = Vector2(140, 56)
+	rest_b.pressed.connect(func(): MonetizationManager.restore_purchases())
+	iap_row.add_child(rest_b)
 
 	# About F7 Developer
 	var about_card := PanelContainer.new()

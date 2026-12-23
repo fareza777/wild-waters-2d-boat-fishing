@@ -47,23 +47,28 @@ func _capture_all() -> void:
 	await _wait_frames(20)
 	await _snap("02_emerald_river_gameplay.png")
 
-	# 3. MainGame — Aiming & Sonar Ping Active
+	# 3. MainGame — Timed BITE STRIKE (!) Window + Sonar
 	var world = main_inst.world
 	world.trigger_sonar_ping()
-	world.start_aiming()
-	await _wait_frames(15)
+	world.lure_pos = Vector2(world.boat_x + 115.0, world.WATER_Y + 190.0)
+	world.fishing_state = "BITE_WINDOW"
+	world._strike_window_timer = 1.2
+	world.state_changed.emit("BITE_WINDOW")
+	await _wait_frames(12)
 	await _snap("03_aiming_and_sonar.png")
 
-	# 4. MainGame — Reel Tension Duel in Tropical Coral Coast!
+	# 4. MainGame — Physical Reel Tension Duel in Tropical Coral Coast!
 	world.cancel_fishing_silently()
 	sm.data["unlocked_biomes"] = ["emerald_river", "misty_lake", "mangrove_estuary", "coral_coast"]
 	sm.data["gear"]["boats"] = 3
 	world.load_biome("coral_coast")
 	await _wait_frames(12)
 	if world.fishes.size() > 0:
-		world._begin_reel_duel(world.fishes[0])
+		var target_f = world.fishes[0]
+		target_f.position = Vector2(world.boat_x + 120.0, world.WATER_Y + 280.0)
+		world._begin_reel_duel(target_f)
 		world.set_reeling(true)
-	await _wait_frames(18)
+	await _wait_frames(14)
 	await _snap("04_coral_coast_reel_duel.png")
 	world.cancel_fishing_silently()
 	await _wait_frames(6)
@@ -101,8 +106,8 @@ func _capture_all() -> void:
 	await _wait_frames(18)
 	await _snap("07_personal_aquarium.png")
 
-	# 8. Outfitter Shop — Boats & Remove Ads
-	main_inst.modals.open_shop(3)
+	# 8. Settings & About (with Remove Ads USD 4.99 cleanly inside Settings!)
+	main_inst.modals.open_settings_and_about()
 	await _wait_frames(12)
 	await _snap("08_boats_shop.png")
 

@@ -1,28 +1,30 @@
 extends Node2D
 class_name FishingWorld
-## Overhauled Hand-Painted Gouache Split-View 2D Open-Water World (Portrait 720x1280):
-## - Boat floats PROUDLY ABOVE the waterline (z=4) with rippled water reflection beneath (z=2)
-##   and delicate keel foam curl (z=5) — water NEVER covers the boat!
-## - Rich multi-layered curved underwater seabed ridges, shaded boulders, swaying curved kelp,
-##   drifting sunlit plankton motes, smooth god rays & caustics, and curved flexing fishing line.
+## Polished Portrait Split-View 2D Open-Water Fishing World:
+## - True periodic seamless biome panoramas (zero mirror seams!) + Sun/Moon/Stars + drifting clouds
+## - Hero boat above water (z=4) with rippled reflection (z=2), wake V-trails & flexing fishing rod
+## - Mystery underwater fish shadows (sonar reveals rarity rings, reeling up reveals full gouache colors!)
+## - Authentic 6-Phase Fishing: Sail -> Aim/Cast -> Sink/Jig -> Nibble & Timed SET HOOK (!)
+##   -> Physical Surge/Tired Reel-In all the way to the Boat -> Boat-Landing Splash Arc!
 
 signal state_changed(new_state: String)
 signal environment_changed(time_name: String, weather_name: String, biome_name: String)
 signal lure_depth_updated(depth_m: float, depth_zone: String, in_hotspot: bool)
-signal duel_updated(tension: float, safe_min: float, safe_max: float, stamina: float, fish_name: String)
+signal duel_updated(tension: float, safe_min: float, safe_max: float, progress: float, dist_m: float, is_surging: bool, fish_hint: String)
 signal fish_caught(catch_item: Dictionary, record_info: Dictionary)
 signal fish_escaped(reason: String)
 signal status_banner_requested(msg: String)
 
 const WATER_Y := 472.0
 const SEABED_Y := 1125.0
-const BOAT_Y := 406.0 # Hero boat sits cleanly on the surface with keel hugging WATER_Y!
+const BOAT_Y := 406.0
 
-var fishing_state: String = "SAILING" # SAILING | AIMING | CASTING | LURE_ACTIVE | REEL_DUEL
+# SAILING | AIMING | CASTING | LURE_ACTIVE | BITE_WINDOW | REEL_DUEL | LANDING
+var fishing_state: String = "SAILING"
 
 var current_biome: Dictionary = {}
 var world_width: float = 4400.0
-var boat_x: float = 1350.0
+var boat_x: float = 960.0
 var boat_vel_x: float = 0.0
 var boat_facing: float = 1.0
 var move_input: float = 0.0
@@ -41,17 +43,31 @@ var lure_in_water: bool = false
 var lure_twitch_pulse: float = 0.0
 var _lure_bite_cooldown: float = 0.0
 
+# Nibble & Timed Hook-Set
+var _biting_fish: SwimmingFish = null
+var _nibbles_left: int = 0
+var _nibble_timer: float = 0.0
+var _strike_window_timer: float = 0.0
+const STRIKE_WINDOW_MAX := 1.55
+
+# Physical Reel Tension Duel
 var hooked_fish: SwimmingFish = null
-var tension: float = 0.45
-var fish_stamina: float = 1.0
-var safe_min: float = 0.22
+var tension: float = 0.40
+var safe_min: float = 0.18
 var safe_max: float = 0.80
 var is_reeling: bool = false
+var _start_duel_dist: float = 380.0
 var _slack_timer: float = 0.0
 var _click_timer: float = 0.0
 var _sonar_ping_timer: float = 0.0
 var _wake_sfx_timer: float = 0.0
 var _camera_shake: float = 0.0
+
+# Boat Landing Arc Animation
+var _landing_timer: float = 0.0
+const LANDING_DURATION := 0.52
+var _landing_start_pos: Vector2 = Vector2.ZERO
+var _landing_catch_item: Dictionary = {}
 
 var hotspots: Array[Dictionary] = []
 var fishes: Array[SwimmingFish] = []
@@ -60,6 +76,7 @@ var particles: Array[Dictionary] = []
 var motes: Array[Dictionary] = []
 var rain_drops: Array[Dictionary] = []
 var clouds: Array[Dictionary] = []
+var stars: Array[Dictionary] = []
 
 var _camera: Camera2D
 var _sky_rect: ColorRect
@@ -89,17 +106,14 @@ func _build_scene_layers() -> void:
 	_camera.position_smoothing_speed = 6.5
 	add_child(_camera)
 
-	# Z = -25: Daylight / Dusk / Night sky wash
 	_sky_rect = ColorRect.new()
 	_sky_rect.z_index = -25
 	add_child(_sky_rect)
 
-	# Z = -20: Above-water Hand-Painted Gouache Biome Panorama
 	_bg_layer = Node2D.new()
 	_bg_layer.z_index = -20
 	add_child(_bg_layer)
 
-	# Z = -12: Underwater Volume with God Rays & Caustics Shader
 	_water_rect = ColorRect.new()
 	_water_rect.z_index = -12
 	var underwater_sh := load("res://shaders/underwater_caustics.gdshader") as Shader
@@ -108,18 +122,15 @@ func _build_scene_layers() -> void:
 	_water_rect.material = _water_mat
 	add_child(_water_rect)
 
-	# Z = -8: Layered Underwater Terrain Hills, Kelp, Shaded Rocks & Coral (BEHIND Fish!)
 	_underwater_draw = Node2D.new()
 	_underwater_draw.z_index = -8
 	add_child(_underwater_draw)
 	_underwater_draw.draw.connect(_draw_underwater_scenery)
 
-	# Z = -4: Live Swimming Fish
 	_fish_container = Node2D.new()
 	_fish_container.z_index = -4
 	add_child(_fish_container)
 
-	# Z = 1: Glassy Water Surface Reflection & Meniscus (BEHIND the boat so it NEVER obscures the hull!)
 	_surface_rect = ColorRect.new()
 	_surface_rect.z_index = 1
 	var surface_sh := load("res://shaders/water_surface.gdshader") as Shader
@@ -128,20 +139,17 @@ func _build_scene_layers() -> void:
 	_surface_rect.material = _surface_mat
 	add_child(_surface_rect)
 
-	# Z = 2: Soft Upside-Down Rippled Boat Reflection on the water surface
 	_boat_reflection = Sprite2D.new()
 	_boat_reflection.z_index = 2
 	_boat_reflection.scale = Vector2(0.84, -0.44)
 	_boat_reflection.modulate = Color(0.82, 0.95, 0.94, 0.24)
 	add_child(_boat_reflection)
 
-	# Z = 4: Hero Hand-Painted Boat & Angler (100% crisp, NEVER covered by water!)
 	_boat_sprite = Sprite2D.new()
 	_boat_sprite.z_index = 4
 	_boat_sprite.scale = Vector2(0.84, 0.84)
 	add_child(_boat_sprite)
 
-	# Z = 6: Keel Foam Curl, Fishing Line, Aim Arc, Hotspots, Birds, Splash Particles & Weather
 	_foreground_draw = Node2D.new()
 	_foreground_draw.z_index = 6
 	add_child(_foreground_draw)
@@ -152,24 +160,31 @@ func _build_scene_layers() -> void:
 
 func _init_atmosphere_particles() -> void:
 	clouds.clear()
-	for i in range(12):
+	for _i in range(12):
 		clouds.append({
 			"x": randf_range(-300.0, 6600.0),
-			"y": randf_range(80.0, 210.0),
-			"w": randf_range(110.0, 210.0),
+			"y": randf_range(75.0, 200.0),
+			"w": randf_range(115.0, 215.0),
 			"speed": randf_range(5.0, 12.0)
 		})
+	stars.clear()
+	for _i in range(38):
+		stars.append({
+			"x": randf_range(-380.0, 380.0),
+			"y": randf_range(24.0, 240.0),
+			"r": randf_range(1.2, 2.8),
+			"phase": randf() * TAU
+		})
 	motes.clear()
-	for i in range(42):
+	for _i in range(44):
 		motes.append({
 			"x": randf_range(-420.0, 420.0),
 			"y": randf_range(WATER_Y + 35.0, SEABED_Y - 50.0),
 			"r": randf_range(1.6, 3.8),
-			"phase": randf() * TAU,
-			"spd": randf_range(6.0, 16.0)
+			"phase": randf() * TAU
 		})
 	rain_drops.clear()
-	for i in range(95):
+	for _i in range(95):
 		rain_drops.append({
 			"x": randf_range(-440.0, 440.0),
 			"y": randf_range(-40.0, WATER_Y),
@@ -182,17 +197,17 @@ func load_biome(biome_id: String) -> void:
 	cancel_fishing_silently()
 	current_biome = GameDatabase.get_biome(biome_id)
 	world_width = float(current_biome.get("world_width", 4400.0))
-	boat_x = world_width * 0.34
+	boat_x = 920.0
 	boat_vel_x = 0.0
 
 	for s in _bg_sprites:
 		s.queue_free()
 	_bg_sprites.clear()
 
-	# Scale panorama slightly wider (1.12x) and place cleanly so shoreline meets WATER_Y seamlessly
+	# True periodic seamless tiling (NO flip_h mirroring!)
 	var tex: Texture2D = GameDatabase.biome_textures.get(biome_id, null)
 	if tex != null:
-		var scale_f := 1.10
+		var scale_f := 1.12
 		var tile_w := 1280.0 * scale_f
 		var tiles := int(ceil(world_width / tile_w)) + 2
 		for i in range(-1, tiles):
@@ -200,7 +215,6 @@ func load_biome(biome_id: String) -> void:
 			sp.texture = tex
 			sp.centered = false
 			sp.scale = Vector2(scale_f, scale_f)
-			sp.flip_h = (posmod(i, 2) == 1)
 			sp.position = Vector2(i * tile_w, WATER_Y - 440.0 * scale_f + 16.0)
 			_bg_layer.add_child(sp)
 			_bg_sprites.append(sp)
@@ -255,8 +269,7 @@ func _generate_seabed_props() -> void:
 			"x": x + rng.randf_range(-28.0, 28.0),
 			"kind": kind,
 			"size": rng.randf_range(0.85, 1.55),
-			"hue": rng.randf_range(0.0, 1.0),
-			"seed": rng.randf_range(0.0, TAU)
+			"hue": rng.randf_range(0.0, 1.0)
 		})
 		x += rng.randf_range(120.0, 210.0)
 
@@ -268,7 +281,7 @@ func _generate_hotspots() -> void:
 	for i in range(count):
 		hotspots.append({
 			"x": 420.0 + step * i + randf_range(40.0, maxf(60.0, step - 60.0)),
-			"radius": 145.0,
+			"radius": 150.0,
 			"phase": randf() * TAU,
 			"bird_count": randi_range(2, 3)
 		})
@@ -296,14 +309,14 @@ func _spawn_one_fish(spawn_x: float) -> void:
 	var sonar_bonus := float(GameDatabase.get_gear_tier("sonars", SaveManager.get_gear_level("sonars")).get("hotspot_bonus", 0.0))
 	var preview := GameDatabase.generate_catch_instance(sp, in_hs, sonar_bonus)
 
-	var y_min := WATER_Y + 62.0
+	var y_min := WATER_Y + 68.0
 	var y_max := WATER_Y + 225.0
 	if sp["depth_zone"] == "Mid":
-		y_min = WATER_Y + 235.0
+		y_min = WATER_Y + 240.0
 		y_max = WATER_Y + 430.0
 	elif sp["depth_zone"] == "Deep":
-		y_min = WATER_Y + 440.0
-		y_max = SEABED_Y - 68.0
+		y_min = WATER_Y + 445.0
+		y_max = SEABED_Y - 72.0
 
 	var fish := SwimmingFish.new()
 	_fish_container.add_child(fish)
@@ -338,10 +351,10 @@ func cycle_time_weather_manual() -> void:
 
 
 func trigger_sonar_ping() -> void:
-	_sonar_ping_timer = 3.2
+	_sonar_ping_timer = 3.6
 	AudioManager.play_sfx("sonar", 0.03)
 	AudioManager.haptic(22)
-	status_banner_requested.emit("Sonar Active — Rare Fish Highlighted")
+	status_banner_requested.emit("Sonar Ping — Rarity Echoes Marked!")
 
 
 func _apply_environment_visuals() -> void:
@@ -361,19 +374,19 @@ func _apply_environment_visuals() -> void:
 			ray_int = 0.72
 			light_str = 1.15
 		"Dusk":
-			sky_mod = Color(1.05, 0.79, 0.67)
+			sky_mod = Color(1.05, 0.78, 0.64)
 			ray_int = 0.44
 			light_str = 0.85
 		"Night":
-			sky_mod = Color(0.36, 0.45, 0.64)
-			ray_int = 0.18
-			light_str = 0.42
+			sky_mod = Color(0.32, 0.42, 0.62)
+			ray_int = 0.16
+			light_str = 0.40
 
 	if wname == "Overcast":
 		sky_mod = sky_mod.lerp(Color(0.80, 0.85, 0.89), 0.35)
 		ray_int *= 0.65
 	elif wname == "Rain":
-		sky_mod = sky_mod.lerp(Color(0.66, 0.76, 0.84), 0.45)
+		sky_mod = sky_mod.lerp(Color(0.65, 0.75, 0.84), 0.45)
 		ray_int *= 0.45
 	elif wname == "Mist":
 		sky_mod = sky_mod.lerp(Color(0.89, 0.95, 0.97), 0.30)
@@ -401,8 +414,21 @@ func _apply_environment_visuals() -> void:
 	AudioManager.set_rain_active(wname == "Rain")
 
 
+func get_rod_base_world() -> Vector2:
+	return Vector2(boat_x + boat_facing * 26.0, BOAT_Y - 12.0)
+
+
 func get_rod_tip_world() -> Vector2:
-	return Vector2(boat_x + boat_facing * 98.0, BOAT_Y - 46.0)
+	var flex := 0.0
+	if fishing_state == "REEL_DUEL":
+		flex = clampf(tension, 0.0, 1.0) * 44.0
+	elif fishing_state == "BITE_WINDOW":
+		flex = 16.0
+	return Vector2(boat_x + boat_facing * (104.0 - flex * 0.28), BOAT_Y - 56.0 + flex)
+
+
+func get_boat_landing_anchor() -> Vector2:
+	return Vector2(boat_x + boat_facing * 72.0, WATER_Y + 18.0)
 
 
 func start_aiming() -> void:
@@ -436,19 +462,31 @@ func twitch_lure() -> void:
 	if fishing_state != "LURE_ACTIVE":
 		return
 	lure_twitch_pulse = 1.0
-	lure_pos.y = maxf(WATER_Y + 20.0, lure_pos.y - 34.0)
-	lure_pos.x -= boat_facing * 18.0
+	lure_pos.y = maxf(WATER_Y + 24.0, lure_pos.y - 36.0)
+	lure_pos.x -= boat_facing * 16.0
 	AudioManager.play_sfx("plop", 0.14)
 	AudioManager.haptic(14)
 	_spawn_bubble_burst(lure_pos, 6)
 	for f in fishes:
-		if is_instance_valid(f) and f.state != "hooked":
-			if f.position.distance_to(lure_pos) < 260.0:
+		if is_instance_valid(f) and f.state == "patrol":
+			if f.position.distance_to(lure_pos) < 280.0:
 				f.attract_to(lure_pos)
 
 
+func attempt_set_hook() -> void:
+	## Player tapped SET HOOK! during the timed STRIKE (!) reaction window!
+	if fishing_state != "BITE_WINDOW":
+		return
+	if is_instance_valid(_biting_fish):
+		var target := _biting_fish
+		_biting_fish = null
+		_begin_reel_duel(target)
+	else:
+		cancel_fishing_silently()
+
+
 func reel_back_lure() -> void:
-	if fishing_state in ["LURE_ACTIVE", "CASTING", "AIMING"]:
+	if fishing_state in ["LURE_ACTIVE", "CASTING", "AIMING", "BITE_WINDOW"]:
 		cancel_fishing_silently()
 		AudioManager.play_sfx("ui_tap")
 
@@ -461,6 +499,7 @@ func cancel_fishing_silently() -> void:
 	for f in fishes:
 		if is_instance_valid(f):
 			f.release_interest()
+	_biting_fish = null
 	hooked_fish = null
 	is_reeling = false
 	lure_in_water = false
@@ -471,14 +510,14 @@ func cancel_fishing_silently() -> void:
 func _spawn_splash(pos: Vector2, count: int = 14, strong: bool = false) -> void:
 	for _i in range(count):
 		var ang := randf_range(-PI * 0.85, -PI * 0.15)
-		var spd := randf_range(95.0, 260.0 if strong else 165.0)
+		var spd := randf_range(95.0, 270.0 if strong else 165.0)
 		particles.append({
 			"kind": "splash",
 			"pos": pos + Vector2(randf_range(-14.0, 14.0), 0.0),
 			"vel": Vector2(cos(ang) * spd, sin(ang) * spd),
-			"life": randf_range(0.35, 0.75),
-			"max_life": 0.75,
-			"size": randf_range(3.0, 6.5 if strong else 4.5)
+			"life": randf_range(0.35, 0.78),
+			"max_life": 0.78,
+			"size": randf_range(3.0, 6.8 if strong else 4.5)
 		})
 
 
@@ -536,7 +575,7 @@ func _step_boat(delta: float) -> void:
 		_boat_reflection.flip_h = (boat_facing < 0.0)
 		_wake_sfx_timer -= delta
 		if _wake_sfx_timer <= 0.0:
-			_wake_sfx_timer = 0.48
+			_wake_sfx_timer = 0.46
 			AudioManager.play_sfx("wake", 0.12)
 			_spawn_splash(Vector2(boat_x - boat_facing * 88.0, WATER_Y + 4.0), 4, false)
 	else:
@@ -548,7 +587,6 @@ func _step_boat(delta: float) -> void:
 	var rot := sin(t * 1.7) * 0.028 + clampf(boat_vel_x * 0.00018, -0.045, 0.045)
 	_boat_sprite.position = Vector2(boat_x, BOAT_Y + bob)
 	_boat_sprite.rotation = rot
-	# Mirrored reflection hovers softly below WATER_Y
 	_boat_reflection.position = Vector2(boat_x, WATER_Y + 34.0 - bob * 0.6)
 	_boat_reflection.rotation = -rot
 
@@ -562,6 +600,7 @@ func _step_fishing(delta: float) -> void:
 		elif aim_power <= 0.18:
 			aim_power = 0.18
 			aim_power_dir = 1.0
+
 	elif fishing_state == "CASTING":
 		lure_vel.y += 720.0 * delta
 		lure_pos += lure_vel * delta
@@ -570,12 +609,14 @@ func _step_fishing(delta: float) -> void:
 			lure_pos.y = WATER_Y + 8.0
 			lure_in_water = true
 			fishing_state = "LURE_ACTIVE"
-			_lure_bite_cooldown = 0.85
+			_lure_bite_cooldown = 0.75
+			_biting_fish = null
 			AudioManager.play_sfx("plop")
 			AudioManager.haptic(20)
 			_spawn_splash(Vector2(lure_pos.x, WATER_Y), 12, false)
 			_spawn_bubble_burst(lure_pos, 7)
 			state_changed.emit(fishing_state)
+
 	elif fishing_state == "LURE_ACTIVE":
 		var lure_data := GameDatabase.get_lure(String(SaveManager.data.get("equipped_lure", "earthworm")))
 		var rod_data := GameDatabase.get_gear_tier("rods", SaveManager.get_gear_level("rods"))
@@ -585,8 +626,8 @@ func _step_fishing(delta: float) -> void:
 
 		var depth_ratio := clampf((lure_pos.y - WATER_Y) / (SEABED_Y - WATER_Y - 40.0), 0.0, 1.0)
 		var cur_depth_m := depth_ratio * biome_max_depth
-		if cur_depth_m < minf(max_rod_depth, biome_max_depth):
-			lure_pos.y = minf(SEABED_Y - 38.0, lure_pos.y + sink_rate * delta)
+		if _biting_fish == null and cur_depth_m < minf(max_rod_depth, biome_max_depth):
+			lure_pos.y = minf(SEABED_Y - 40.0, lure_pos.y + sink_rate * delta)
 
 		lure_twitch_pulse = maxf(0.0, lure_twitch_pulse - delta * 2.2)
 		var zone := "Shallow"
@@ -596,21 +637,68 @@ func _step_fishing(delta: float) -> void:
 			zone = "Mid"
 		lure_depth_updated.emit(cur_depth_m, zone, is_x_in_hotspot(lure_pos.x))
 
+		# Nibble sequence -> Timed Strike Window!
+		if is_instance_valid(_biting_fish):
+			_nibble_timer -= delta
+			if _nibble_timer <= 0.0:
+				if _nibbles_left > 0:
+					_nibbles_left -= 1
+					_nibble_timer = randf_range(0.52, 0.88)
+					lure_pos.y += 10.0
+					lure_twitch_pulse = 0.85
+					AudioManager.play_sfx("plop", 0.22)
+					AudioManager.haptic(16)
+					_spawn_bubble_burst(lure_pos, 4)
+					status_banner_requested.emit("Nibble... Get Ready!")
+				else:
+					# STRIKE! Enter timed Hook-Set reaction window!
+					fishing_state = "BITE_WINDOW"
+					_strike_window_timer = STRIKE_WINDOW_MAX
+					_camera_shake = 5.0
+					AudioManager.play_sfx("bite")
+					AudioManager.haptic(55)
+					_spawn_bubble_burst(lure_pos, 10)
+					status_banner_requested.emit("BITE! TAP SET HOOK NOW!")
+					state_changed.emit(fishing_state)
+			return
+
 		_lure_bite_cooldown = maxf(0.0, _lure_bite_cooldown - delta)
 		if _lure_bite_cooldown <= 0.0:
 			var bite_bonus := float(lure_data.get("bite_bonus", 1.0))
 			for f in fishes:
-				if not is_instance_valid(f):
+				if not is_instance_valid(f) or f.state == "spooked":
 					continue
 				var dist := f.position.distance_to(lure_pos)
-				var attract_r := 195.0 * bite_bonus + (85.0 if lure_twitch_pulse > 0.1 else 0.0)
+				var attract_r := 200.0 * bite_bonus + (90.0 if lure_twitch_pulse > 0.1 else 0.0)
 				if dist < attract_r and f.state == "patrol":
 					f.attract_to(lure_pos)
-				if dist < 28.0:
-					_begin_reel_duel(f)
+				if dist < 30.0:
+					_biting_fish = f
+					f.state = "nibbling"
+					f._target_pos = lure_pos
+					_nibbles_left = randi_range(1, 2)
+					_nibble_timer = 0.35
 					break
+
+	elif fishing_state == "BITE_WINDOW":
+		_strike_window_timer -= delta
+		lure_pos.y += sin(Time.get_ticks_msec() * 0.03) * 1.8
+		if _strike_window_timer <= 0.0:
+			# Missed the hook-set reaction window!
+			if is_instance_valid(_biting_fish):
+				_biting_fish.spook_away()
+			_biting_fish = null
+			AudioManager.play_sfx("splash", 0.12)
+			status_banner_requested.emit("Missed the bite! Tap SET HOOK faster!")
+			fishing_state = "LURE_ACTIVE"
+			_lure_bite_cooldown = 1.2
+			state_changed.emit(fishing_state)
+
 	elif fishing_state == "REEL_DUEL":
 		_step_reel_duel(delta)
+
+	elif fishing_state == "LANDING":
+		_step_landing_arc(delta)
 
 
 func _begin_reel_duel(fish: SwimmingFish) -> void:
@@ -618,20 +706,19 @@ func _begin_reel_duel(fish: SwimmingFish) -> void:
 	hooked_fish.set_hooked()
 	fishing_state = "REEL_DUEL"
 	tension = 0.44
-	fish_stamina = 1.0
 	_slack_timer = 0.0
-	_camera_shake = 7.5
+	_camera_shake = 8.0
+	_start_duel_dist = maxf(180.0, fish.position.distance_to(get_boat_landing_anchor()))
 
 	var line_data := GameDatabase.get_gear_tier("lines", SaveManager.get_gear_level("lines"))
 	var bonus := float(line_data.get("safe_zone_bonus", 0.0))
-	safe_min = maxf(0.14, 0.22 - bonus * 0.4)
-	safe_max = minf(0.90, 0.78 + bonus * 0.65)
+	safe_min = maxf(0.14, 0.20 - bonus * 0.35)
+	safe_max = minf(0.88, 0.76 + bonus * 0.65)
 
-	AudioManager.play_sfx("bite")
 	AudioManager.play_sfx("splash")
-	AudioManager.haptic(55)
-	_spawn_splash(Vector2(fish.position.x, WATER_Y), 18, true)
-	status_banner_requested.emit("STRIKE! %s!" % String(fish.species.get("name", "Fish")))
+	AudioManager.haptic(60)
+	_spawn_splash(Vector2(fish.position.x, WATER_Y), 16, true)
+	status_banner_requested.emit("HOOKED! Reel when TIRED — Ease off on SURGE!")
 	state_changed.emit(fishing_state)
 
 
@@ -645,80 +732,116 @@ func _step_reel_duel(delta: float) -> void:
 	var line := GameDatabase.get_gear_tier("lines", SaveManager.get_gear_level("lines"))
 
 	var gear_mitigation := (float(rod.get("tension_control", 1.0)) + float(reel.get("drag_smoothness", 1.0)) + float(line.get("strength", 1.0))) / 3.0
-	var boat_anchor := Vector2(boat_x + boat_facing * 64.0, WATER_Y + 24.0)
+	var reel_spd := float(reel.get("reel_speed", 1.0))
+	var boat_anchor := get_boat_landing_anchor()
+	var holding_reel := is_reeling or Input.is_action_pressed("action_cast")
 
-	var fight_res := hooked_fish.step_fight(delta, boat_anchor, is_reeling, WATER_Y, SEABED_Y)
-	var pull_force := float(fight_res["pull_force"]) / maxf(0.7, gear_mitigation * 0.88)
+	var fight_res := hooked_fish.step_fight(delta, boat_anchor, holding_reel, reel_spd, WATER_Y, SEABED_Y)
+	var surging := bool(fight_res["is_surging"])
+	var power := float(fight_res["power"])
+	var dist_px := float(fight_res["distance"])
+
 	if bool(fight_res["did_leap"]):
-		_camera_shake = 6.0
+		_camera_shake = 7.0
 		AudioManager.play_sfx("splash")
-		AudioManager.haptic(35)
+		AudioManager.haptic(40)
 		_spawn_splash(Vector2(hooked_fish.position.x, WATER_Y), 20, true)
 
-	var holding_reel := is_reeling or Input.is_action_pressed("action_cast")
-	if holding_reel:
-		tension += (0.28 + pull_force * 0.34) * delta
-		_click_timer -= delta
-		if _click_timer <= 0.0:
-			_click_timer = clampf(0.14 - tension * 0.08, 0.055, 0.14)
-			AudioManager.play_sfx("reel_click", 0.09)
+	if surging:
+		# Fish is FIGHTING HARD! Holding REEL drives tension straight into red quickly!
+		if holding_reel:
+			var spike := (0.48 + power * 0.26) / maxf(0.75, gear_mitigation * 0.90)
+			tension += spike * delta
+			_click_timer -= delta
+			if _click_timer <= 0.0:
+				_click_timer = 0.055
+				AudioManager.play_sfx("reel_click", 0.14)
+		else:
+			# Easing off during a surge cools tension smoothly and safely!
+			tension -= 0.36 * delta
 	else:
-		tension -= (0.48 - minf(0.24, pull_force * 0.16)) * delta
+		# Fish is TIRED! Holding REEL pulls it cleanly up toward the boat!
+		if holding_reel:
+			var build := (0.14 + power * 0.08) / maxf(0.75, gear_mitigation)
+			tension += build * delta
+			_click_timer -= delta
+			if _click_timer <= 0.0:
+				_click_timer = 0.10
+				AudioManager.play_sfx("reel_click", 0.06)
+		else:
+			tension -= 0.44 * delta
 
 	tension = clampf(tension, 0.0, 1.0)
 	lure_pos = hooked_fish.position
 
-	if tension >= safe_min and tension <= safe_max:
-		var drain := (0.24 if holding_reel else 0.09) * (0.85 + float(reel.get("reel_speed", 1.0)) * 0.25)
-		var sp_power := float(hooked_fish.species.get("fight_power", 1.0))
-		fish_stamina -= (drain / maxf(0.75, sp_power * 0.65)) * delta
-		_slack_timer = maxf(0.0, _slack_timer - delta * 2.0)
-	elif tension < safe_min:
+	if tension < safe_min:
 		_slack_timer += delta
 	else:
-		fish_stamina -= 0.18 * delta
+		_slack_timer = maxf(0.0, _slack_timer - delta * 2.5)
 
-	duel_updated.emit(tension, safe_min, safe_max, clampf(fish_stamina, 0.0, 1.0), String(hooked_fish.species.get("name", "Fish")))
+	var dist_m := snappedf(dist_px / 24.0, 0.1)
+	var progress := clampf(1.0 - (dist_px - 62.0) / maxf(80.0, _start_duel_dist - 62.0), 0.0, 1.0)
+	# Keep species mysterious until revealed close to surface!
+	var hint_name := String(hooked_fish.species.get("name", "Fish")) if progress >= 0.68 else ("Heavy Shadow" if power >= 2.0 else "Hooked Fish")
+	duel_updated.emit(tension, safe_min, safe_max, progress, dist_m, surging, hint_name)
 
 	if tension >= 0.995:
-		_finish_duel_escape("Line snapped! Ease off when tension hits red.")
+		_finish_duel_escape("LINE SNAPPED! Release REEL when the fish surges!")
 		return
-	if _slack_timer >= 3.2:
-		_finish_duel_escape("Too much slack — fish slipped the hook!")
+	if _slack_timer >= 3.6:
+		_finish_duel_escape("LINE TOO SLACK! Fish shook the hook free!")
 		return
-	if fish_stamina <= 0.0 or hooked_fish.position.distance_to(boat_anchor) < 48.0:
-		_finish_duel_catch()
+	# TRUE PHYSICAL CATCH CONDITION: Fish must actually be reeled all the way up to the boat!
+	if dist_px <= 64.0:
+		_begin_landing_arc()
+
+
+func _begin_landing_arc() -> void:
+	_landing_catch_item = hooked_fish.catch_preview.duplicate(true)
+	_landing_start_pos = hooked_fish.position
+	_landing_timer = 0.0
+	hooked_fish.state = "landing"
+	hooked_fish.set_visibility_reveal(1.0, false)
+	fishing_state = "LANDING"
+	is_reeling = false
+	_camera_shake = 6.0
+	_spawn_splash(Vector2(_landing_start_pos.x, WATER_Y), 26, true)
+	AudioManager.play_sfx("splash")
+	AudioManager.play_sfx("catch")
+	AudioManager.haptic(50)
+	state_changed.emit(fishing_state)
+
+
+func _step_landing_arc(delta: float) -> void:
+	_landing_timer += delta
+	var u := clampf(_landing_timer / LANDING_DURATION, 0.0, 1.0)
+	var boat_deck := Vector2(boat_x, BOAT_Y + 6.0)
+	var arc_pos := _landing_start_pos.lerp(boat_deck, u)
+	arc_pos.y -= sin(u * PI) * 145.0 # Glorious parabolic water-exit leap into the boat!
+	if is_instance_valid(hooked_fish):
+		hooked_fish.position = arc_pos
+		hooked_fish.rotation = lerpf(-0.4, 0.5, u)
+	lure_pos = arc_pos
+
+	if u >= 1.0:
+		if is_instance_valid(hooked_fish):
+			hooked_fish.queue_free()
+			fishes.erase(hooked_fish)
+		hooked_fish = null
+		var record_info := SaveManager.record_catch(_landing_catch_item, false)
+		cancel_fishing_silently()
+		_spawn_one_fish(clampf(boat_x + randf_range(-520.0, 520.0), 220.0, world_width - 220.0))
+		fish_caught.emit(_landing_catch_item, record_info)
 
 
 func _finish_duel_escape(reason: String) -> void:
 	AudioManager.play_sfx("snap")
 	AudioManager.haptic(65)
 	if is_instance_valid(hooked_fish):
-		hooked_fish.queue_free()
-		fishes.erase(hooked_fish)
+		hooked_fish.spook_away()
 	hooked_fish = null
 	cancel_fishing_silently()
-	_spawn_one_fish(clampf(boat_x + randf_range(-460.0, 460.0), 220.0, world_width - 220.0))
 	fish_escaped.emit(reason)
-
-
-func _finish_duel_catch() -> void:
-	var catch_item: Dictionary = hooked_fish.catch_preview.duplicate(true)
-	var pos := hooked_fish.position
-	hooked_fish.queue_free()
-	fishes.erase(hooked_fish)
-	hooked_fish = null
-
-	_camera_shake = 5.5
-	_spawn_splash(Vector2(pos.x, WATER_Y), 24, true)
-	AudioManager.play_sfx("splash")
-	AudioManager.play_sfx("catch")
-	AudioManager.haptic(45)
-
-	var record_info := SaveManager.record_catch(catch_item, false)
-	cancel_fishing_silently()
-	_spawn_one_fish(clampf(boat_x + randf_range(-520.0, 520.0), 220.0, world_width - 220.0))
-	fish_caught.emit(catch_item, record_info)
 
 
 func _step_fishes(delta: float) -> void:
@@ -728,17 +851,18 @@ func _step_fishes(delta: float) -> void:
 	var biome_max_d := float(current_biome.get("max_depth_m", 18.0))
 
 	for f in fishes:
-		if not is_instance_valid(f) or f.state == "hooked":
+		if not is_instance_valid(f) or f.state in ["hooked", "landing"]:
 			continue
 		f.step_patrol(delta, WATER_Y, SEABED_Y)
 		var depth_m := ((f.position.y - WATER_Y) / maxf(1.0, SEABED_Y - WATER_Y)) * biome_max_d
-		var ping_boost := 0.45 if _sonar_ping_timer > 0.0 else 0.0
-		var reveal := 0.94 if depth_m <= reveal_depth * 0.72 else (0.64 if depth_m <= reveal_depth else 0.30)
-		if fishing_state == "LURE_ACTIVE" and f.position.distance_to(lure_pos) < 180.0:
-			reveal = maxf(reveal, 0.88)
+		# MYSTERY SILHOUETTES: Patrolling fish stay mysterious dark shadows (0.04..0.14)
+		# so every hook-up is an exciting surprise! Sonar reveals rarity rings without spoiling species.
+		var shadow_reveal := 0.14 if depth_m < 4.5 else 0.04
+		if _sonar_ping_timer > 0.0:
+			shadow_reveal = 0.24
 		var sp_rarity := String(f.species.get("rarity", "Common"))
-		var show_ring: bool = (_sonar_ping_timer > 0.0 or (show_rarity and (sp_rarity == "Rare" or sp_rarity == "Legendary"))) and absf(f.position.x - boat_x) < 420.0
-		f.set_visibility_reveal(reveal + ping_boost, show_ring)
+		var show_ring: bool = (_sonar_ping_timer > 0.0 or (show_rarity and depth_m <= reveal_depth and (sp_rarity == "Rare" or sp_rarity == "Legendary"))) and absf(f.position.x - boat_x) < 420.0
+		f.set_visibility_reveal(shadow_reveal, show_ring)
 
 
 func _step_particles_and_weather(delta: float) -> void:
@@ -775,8 +899,8 @@ func _step_particles_and_weather(delta: float) -> void:
 
 func _update_camera_and_shaders(_delta: float) -> void:
 	var target_x := boat_x
-	if fishing_state in ["CASTING", "LURE_ACTIVE", "REEL_DUEL"]:
-		target_x = lerpf(boat_x, lure_pos.x, 0.38)
+	if fishing_state in ["CASTING", "LURE_ACTIVE", "BITE_WINDOW", "REEL_DUEL"]:
+		target_x = lerpf(boat_x, lure_pos.x, 0.36)
 	target_x = clampf(target_x, 360.0, maxf(360.0, world_width - 360.0))
 	var shake_off := Vector2(randf_range(-_camera_shake, _camera_shake), randf_range(-_camera_shake, _camera_shake)) if _camera_shake > 0.2 else Vector2.ZERO
 	_camera.position = Vector2(target_x, 640.0) + shake_off
@@ -786,20 +910,17 @@ func _update_camera_and_shaders(_delta: float) -> void:
 
 
 func _draw_underwater_scenery() -> void:
-	## Draws smooth layered gouache underwater ridges, shaded rocks, curved kelp, corals & plankton motes.
 	var cam_x := _camera.position.x
 	var t := Time.get_ticks_msec() * 0.001
 	var bed_col := Color(String(current_biome.get("seabed_color", "#4F6B4E")))
 	var w_deep := Color(String(current_biome.get("water_deep", "#0E3B3E")))
 
-	# 1. Drifting sunlit plankton / underwater dust motes
 	for m in motes:
 		var mx := cam_x + float(m["x"]) + sin(t * 0.6 + float(m["phase"])) * 18.0
 		var my := float(m["y"]) + cos(t * 0.45 + float(m["phase"])) * 12.0
 		var a := (0.16 + 0.14 * sin(t * 1.4 + float(m["phase"]))) * (1.0 - clampf((my - WATER_Y) / 680.0, 0.0, 0.85))
 		_underwater_draw.draw_circle(Vector2(mx, my), float(m["r"]), Color(0.92, 0.99, 0.96, a))
 
-	# 2. Back distant underwater silhouette ridge (curved smooth polygon)
 	var back_pts := PackedVector2Array()
 	var mid_pts := PackedVector2Array()
 	var front_pts := PackedVector2Array()
@@ -815,18 +936,14 @@ func _draw_underwater_scenery() -> void:
 		mid_pts.append(Vector2(x, y_mid))
 		front_pts.append(Vector2(x, y_front))
 		x += step
-	back_pts.append(Vector2(end_x + step, SEABED_Y + 260.0))
-	back_pts.append(Vector2(start_x, SEABED_Y + 260.0))
-	mid_pts.append(Vector2(end_x + step, SEABED_Y + 260.0))
-	mid_pts.append(Vector2(start_x, SEABED_Y + 260.0))
-	front_pts.append(Vector2(end_x + step, SEABED_Y + 260.0))
-	front_pts.append(Vector2(start_x, SEABED_Y + 260.0))
+	for arr in [back_pts, mid_pts, front_pts]:
+		arr.append(Vector2(end_x + step, SEABED_Y + 260.0))
+		arr.append(Vector2(start_x, SEABED_Y + 260.0))
 
 	_underwater_draw.draw_colored_polygon(back_pts, w_deep.lerp(bed_col, 0.25).darkened(0.18))
 	_underwater_draw.draw_colored_polygon(mid_pts, w_deep.lerp(bed_col, 0.52).darkened(0.14))
 	_underwater_draw.draw_colored_polygon(front_pts, bed_col.darkened(0.24))
 
-	# 3. Organic Underwater Props (Shaded Boulders, Curved Kelp, Mangrove Arches, Coral Clusters)
 	for pr in seabed_props:
 		var px := float(pr["x"])
 		if absf(px - cam_x) > 480.0:
@@ -837,7 +954,6 @@ func _draw_underwater_scenery() -> void:
 
 		match kind:
 			"boulder", "pebbles":
-				# Multi-tone painterly boulder cluster (shadow + body + top highlight)
 				_underwater_draw.draw_circle(Vector2(px + 6, base_y + 4), 32.0 * sz, bed_col.darkened(0.45))
 				_underwater_draw.draw_circle(Vector2(px, base_y), 30.0 * sz, bed_col.darkened(0.18))
 				_underwater_draw.draw_circle(Vector2(px - 8.0 * sz, base_y - 10.0 * sz), 15.0 * sz, bed_col.lightened(0.14))
@@ -847,7 +963,6 @@ func _draw_underwater_scenery() -> void:
 				var p1 := Vector2(px + 42.0 * sz, base_y - 26.0 * sz)
 				_underwater_draw.draw_line(p0, p1, Color("#3A2D22"), 12.0 * sz)
 				_underwater_draw.draw_line(p0 + Vector2(0, -3), p1 + Vector2(0, -3), Color("#5E4B39"), 5.0 * sz)
-				_underwater_draw.draw_line(p0.lerp(p1, 0.55), p1 + Vector2(22.0, -30.0), Color("#4A3A2C"), 6.0 * sz)
 			"mangrove_arch":
 				for r_i in range(-2, 3):
 					var root_pts := PackedVector2Array()
@@ -864,7 +979,7 @@ func _draw_underwater_scenery() -> void:
 					var tip := Vector2(px, base_y) + Vector2(cos(ang), sin(ang)) * (52.0 * sz)
 					_underwater_draw.draw_line(Vector2(px, base_y), tip, c_col.darkened(0.12), 10.0 * sz)
 					_underwater_draw.draw_circle(tip, 10.0 * sz, c_col.lightened(0.15))
-			_: # Organic swaying multi-segment kelp / river grass
+			_:
 				for blade in range(-2, 3):
 					var bx := px + blade * 11.0
 					var bh := (78.0 + absf(float(blade) - 0.5) * -12.0) * sz
@@ -878,34 +993,43 @@ func _draw_underwater_scenery() -> void:
 
 
 func _draw_foreground_fx() -> void:
-	## Draws subtle boat keel foam, curved flexing line, aim arc, hotspots, circling birds, splashes & weather.
 	var cam_x := _camera.position.x
 	var t := Time.get_ticks_msec() * 0.001
+	var tname := get_time_name()
 
-	# 1. Soft translucent gouache clouds drifting across upper sky
-	var cloud_col := Color(1.0, 0.99, 0.96, 0.58) if get_time_name() != "Night" else Color(0.55, 0.68, 0.82, 0.25)
-	for c in clouds:
-		var cx := float(c["x"])
-		if absf(cx - cam_x) > 520.0:
-			continue
-		var cy := float(c["y"])
-		var cw := float(c["w"])
-		_foreground_draw.draw_circle(Vector2(cx - cw * 0.22, cy + 4.0), cw * 0.18, cloud_col)
-		_foreground_draw.draw_circle(Vector2(cx, cy - 6.0), cw * 0.24, cloud_col)
-		_foreground_draw.draw_circle(Vector2(cx + cw * 0.24, cy + 5.0), cw * 0.17, cloud_col)
+	# 1. Atmospheric Celestial Sun / Moon & Night Stars
+	if tname == "Night":
+		for st in stars:
+			var tw := 0.45 + 0.55 * sin(t * 2.2 + float(st["phase"]))
+			_foreground_draw.draw_circle(Vector2(cam_x + float(st["x"]), float(st["y"])), float(st["r"]), Color(0.95, 0.98, 1.0, tw * 0.85))
+		var moon_p := Vector2(cam_x + 210.0, 140.0)
+		_foreground_draw.draw_circle(moon_p, 48.0, Color(0.85, 0.92, 1.0, 0.14))
+		_foreground_draw.draw_circle(moon_p, 24.0, Color(0.98, 0.96, 0.84, 0.92))
+	elif tname in ["Morning", "Dusk"]:
+		var sun_p := Vector2(cam_x - 190.0 if tname == "Morning" else cam_x + 190.0, 175.0)
+		var sun_c := Color(1.0, 0.92, 0.65) if tname == "Morning" else Color(1.0, 0.66, 0.42)
+		_foreground_draw.draw_circle(sun_p, 74.0, Color(sun_c.r, sun_c.g, sun_c.b, 0.16))
+		_foreground_draw.draw_circle(sun_p, 42.0, Color(sun_c.r, sun_c.g, sun_c.b, 0.28))
+		_foreground_draw.draw_circle(sun_p, 22.0, Color(1.0, 0.98, 0.88, 0.90))
 
-	# 2. Delicate Keel Waterline Foam Curl kissing ONLY the very bottom of the boat hull (never covering boat!)
+	# 2. Soft Subtle Horizon Sun Glint (keeps hand-painted gouache clouds 100% crisp and natural)
+
+	# 3. Delicate Keel Foam & Boat Wake Ripples
 	var bob := sin(t * 2.1 + boat_x * 0.015) * 4.5
 	var keel_y := WATER_Y + 1.0 + bob * 0.35
 	var foam_pts := PackedVector2Array()
 	for i in range(13):
 		var frac := (float(i) / 12.0) * 2.0 - 1.0
-		var fx := boat_x + frac * 92.0
-		var fy := keel_y + sin(t * 4.5 + i * 0.9) * 2.2
-		foam_pts.append(Vector2(fx, fy))
-	_foreground_draw.draw_polyline(foam_pts, Color(0.96, 1.0, 0.99, 0.65), 3.6, true)
+		foam_pts.append(Vector2(boat_x + frac * 92.0, keel_y + sin(t * 4.5 + i * 0.9) * 2.2))
+	_foreground_draw.draw_polyline(foam_pts, Color(0.96, 1.0, 0.99, 0.68), 3.6, true)
 
-	# 3. Dynamic Hotspots: water ripples + circling seabirds above
+	if absf(boat_vel_x) > 25.0:
+		var wake_dir := -signf(boat_vel_x)
+		for w_i in range(3):
+			var wx := boat_x + wake_dir * (95.0 + w_i * 28.0 + fmod(t * 80.0, 28.0))
+			_foreground_draw.draw_arc(Vector2(wx, WATER_Y + 4.0), 14.0 + w_i * 6.0, 0.0, PI, 14, Color(0.95, 1.0, 1.0, 0.45 - w_i * 0.12), 2.2)
+
+	# 4. Dynamic Hotspots & Circling Seabirds
 	for hs in hotspots:
 		var hx := float(hs["x"])
 		if absf(hx - cam_x) > 500.0:
@@ -914,23 +1038,34 @@ func _draw_foreground_fx() -> void:
 		for ring_i in range(3):
 			var frac := fmod(t * 0.55 + phase + ring_i * 0.33, 1.0)
 			var rx := lerpf(16.0, 82.0, frac)
-			var alpha := (1.0 - frac) * 0.68
-			_foreground_draw.draw_arc(Vector2(hx, WATER_Y + 4.0), rx, 0.0, PI, 22, Color(0.95, 1.0, 0.99, alpha), 2.5)
+			_foreground_draw.draw_arc(Vector2(hx, WATER_Y + 4.0), rx, 0.0, PI, 22, Color(0.95, 1.0, 0.99, (1.0 - frac) * 0.68), 2.5)
 		var birds := int(hs["bird_count"])
 		for b_i in range(birds):
 			var ang := t * 1.25 + phase + b_i * (TAU / float(birds))
 			var bx := hx + cos(ang) * 66.0
 			var by := 255.0 + sin(ang * 2.0) * 20.0 + b_i * 15.0
 			var flap := sin(t * 8.5 + b_i * 2.1) * 5.5
-			var bird_col := Color("#21363E") if get_time_name() != "Night" else Color("#C4DCE8")
+			var bird_col := Color("#21363E") if tname != "Night" else Color("#C4DCE8")
 			_foreground_draw.draw_line(Vector2(bx - 11.0, by - flap), Vector2(bx, by), bird_col, 2.6)
 			_foreground_draw.draw_line(Vector2(bx, by), Vector2(bx + 11.0, by - flap), bird_col, 2.6)
 
-	# 4. Crisp Aiming Arc Preview
+	# 5. Animated Flexing Fishing Rod (visibly bends under duel tension!)
+	if fishing_state in ["AIMING", "CASTING", "LURE_ACTIVE", "BITE_WINDOW", "REEL_DUEL", "LANDING"]:
+		var r_base := get_rod_base_world()
+		var r_tip := get_rod_tip_world()
+		var r_mid := (r_base + r_tip) * 0.5 + Vector2(0.0, -24.0)
+		var rod_pts := PackedVector2Array()
+		for i in range(9):
+			var u := float(i) / 8.0
+			var inv := 1.0 - u
+			rod_pts.append(inv * inv * r_base + 2.0 * inv * u * r_mid + u * u * r_tip)
+		_foreground_draw.draw_polyline(rod_pts, Color("#4E3320"), 4.2, true)
+		_foreground_draw.draw_polyline(rod_pts, Color("#C49456"), 2.0, true)
+
+	# 6. Aiming Arc Preview
 	if fishing_state == "AIMING":
 		var rod_data := GameDatabase.get_gear_tier("rods", SaveManager.get_gear_level("rods"))
-		var p_mult := float(rod_data.get("cast_power", 1.0))
-		var spd := lerpf(270.0, 520.0, aim_power) * p_mult
+		var spd := lerpf(270.0, 520.0, aim_power) * float(rod_data.get("cast_power", 1.0))
 		var rad := deg_to_rad(aim_angle_deg)
 		var v0 := Vector2(cos(rad) * spd * boat_facing, -sin(rad) * spd)
 		var origin := get_rod_tip_world()
@@ -938,41 +1073,62 @@ func _draw_foreground_fx() -> void:
 			var dt := step_i * 0.055
 			var pt := origin + v0 * dt + Vector2(0.0, 0.5 * 720.0 * dt * dt)
 			if pt.y > WATER_Y + 6.0:
-				_foreground_draw.draw_arc(Vector2(pt.x, WATER_Y + 2.0), 16.0, 0.0, TAU, 20, Color(1.0, 0.86, 0.30, 0.92), 3.0)
-				_foreground_draw.draw_circle(Vector2(pt.x, WATER_Y + 2.0), 7.0, Color(1.0, 0.96, 0.72, 0.92))
+				_foreground_draw.draw_arc(Vector2(pt.x, WATER_Y + 2.0), 18.0, 0.0, TAU, 20, Color(1.0, 0.86, 0.30, 0.94), 3.2)
+				_foreground_draw.draw_circle(Vector2(pt.x, WATER_Y + 2.0), 7.5, Color(1.0, 0.96, 0.72, 0.94))
 				break
-			_foreground_draw.draw_circle(pt, 4.5, Color(1.0, 0.98, 0.88, 0.92))
+			_foreground_draw.draw_circle(pt, 4.6, Color(1.0, 0.98, 0.88, 0.92))
 
-	# 5. Smooth Curved Flexing Fishing Line & Painted Bobber Lure
-	if fishing_state in ["CASTING", "LURE_ACTIVE", "REEL_DUEL"]:
+	# 7. Subtle Depth Zone Guides while Lure is Active
+	if fishing_state in ["LURE_ACTIVE", "BITE_WINDOW"]:
+		var rx := cam_x + 332.0
+		for z_y in [WATER_Y + 205.0, WATER_Y + 410.0]:
+			_foreground_draw.draw_line(Vector2(rx - 22.0, z_y), Vector2(rx, z_y), Color(1.0, 1.0, 1.0, 0.28), 2.0)
+
+	# 8. Curved Flexing Line, Lure & Timed STRIKE (!) Callout
+	if fishing_state in ["CASTING", "LURE_ACTIVE", "BITE_WINDOW", "REEL_DUEL", "LANDING"]:
 		var tip := get_rod_tip_world()
 		var line_col := Color(0.97, 0.99, 0.97, 0.90)
-		var sag := 28.0
+		var sag := 26.0
 		if fishing_state == "REEL_DUEL":
-			line_col = Color("#48E5A8").lerp(Color("#FF5449"), clampf((tension - safe_max) / 0.18, 0.0, 1.0))
-			sag = lerpf(42.0, 3.0, tension)
+			var is_s := is_instance_valid(hooked_fish) and hooked_fish.is_surging
+			line_col = Color("#FF594F") if (is_s or tension > safe_max) else Color("#48E5A8")
+			sag = lerpf(40.0, 2.0, tension)
+		elif fishing_state == "BITE_WINDOW":
+			line_col = Color("#FFDA47")
+			sag = 6.0
 		var ctrl := (tip + lure_pos) * 0.5 + Vector2(0.0, sag)
 		var curve_pts := PackedVector2Array()
 		for s_i in range(15):
 			var u := float(s_i) / 14.0
 			var inv := 1.0 - u
 			curve_pts.append(inv * inv * tip + 2.0 * inv * u * ctrl + u * u * lure_pos)
-		_foreground_draw.draw_polyline(curve_pts, line_col, 2.6, true)
+		_foreground_draw.draw_polyline(curve_pts, line_col, 2.8, true)
 
-		if fishing_state != "REEL_DUEL":
-			_foreground_draw.draw_circle(lure_pos, 8.0, Color("#E85D3B"))
-			_foreground_draw.draw_circle(lure_pos + Vector2(0, -3), 4.2, Color("#FFF9ED"))
+		if fishing_state in ["CASTING", "LURE_ACTIVE", "BITE_WINDOW"]:
+			_foreground_draw.draw_circle(lure_pos, 8.5, Color("#E85D3B"))
+			_foreground_draw.draw_circle(lure_pos + Vector2(0, -3), 4.5, Color("#FFF9ED"))
 			if lure_twitch_pulse > 0.05:
-				var r := lerpf(56.0, 14.0, lure_twitch_pulse)
-				_foreground_draw.draw_arc(lure_pos, r, 0.0, TAU, 24, Color(0.98, 1.0, 0.86, lure_twitch_pulse * 0.85), 2.6)
+				var r := lerpf(58.0, 14.0, lure_twitch_pulse)
+				_foreground_draw.draw_arc(lure_pos, r, 0.0, TAU, 24, Color(0.98, 1.0, 0.86, lure_twitch_pulse * 0.85), 2.8)
 
-	# 6. Sonar Pulse Wave
+		if fishing_state == "BITE_WINDOW":
+			# Dramatic pulsing (!) Strike Alert Badge right over the lure!
+			var bp := lure_pos + Vector2(0.0, -48.0)
+			var pulse := 1.0 + 0.14 * sin(t * 28.0)
+			var ring_frac := clampf(_strike_window_timer / STRIKE_WINDOW_MAX, 0.0, 1.0)
+			_foreground_draw.draw_circle(bp, 28.0 * pulse, Color("#FF4D3D"))
+			_foreground_draw.draw_arc(bp, 34.0 * pulse, -PI * 0.5, -PI * 0.5 + TAU * ring_frac, 28, Color("#FFE45E"), 5.0)
+			# Exclamation mark
+			_foreground_draw.draw_line(bp + Vector2(0, -14), bp + Vector2(0, 4), Color.WHITE, 6.0)
+			_foreground_draw.draw_circle(bp + Vector2(0, 13), 3.6, Color.WHITE)
+
+	# 9. Sonar Pulse Wave
 	if _sonar_ping_timer > 0.0:
-		var prog := 1.0 - (_sonar_ping_timer / 3.2)
+		var prog := 1.0 - (_sonar_ping_timer / 3.6)
 		var r := prog * 620.0
 		_foreground_draw.draw_arc(Vector2(boat_x, WATER_Y + 14.0), r, 0.08, PI - 0.08, 40, Color(0.32, 0.95, 0.88, (1.0 - prog) * 0.78), 3.6)
 
-	# 7. Splash & Bubble Particles
+	# 10. Splash & Bubble Particles
 	for pt in particles:
 		var alpha := clampf(float(pt["life"]) / float(pt["max_life"]), 0.0, 1.0)
 		if pt["kind"] == "splash":
@@ -980,12 +1136,11 @@ func _draw_foreground_fx() -> void:
 		else:
 			_foreground_draw.draw_arc(pt["pos"], float(pt["size"]), 0.0, TAU, 14, Color(0.90, 0.99, 1.0, alpha * 0.82), 1.8)
 
-	# 8. Weather Overlays
+	# 11. Weather Overlays
 	var wname := get_weather_name()
 	if wname == "Rain":
 		for rd in rain_drops:
 			var p1 := Vector2(cam_x + float(rd["x"]), float(rd["y"]))
-			var p2 := p1 + Vector2(-4.0, float(rd["len"]))
-			_foreground_draw.draw_line(p1, p2, Color(0.84, 0.94, 1.0, 0.48), 1.8)
+			_foreground_draw.draw_line(p1, p1 + Vector2(-4.0, float(rd["len"])), Color(0.84, 0.94, 1.0, 0.48), 1.8)
 	elif wname == "Mist":
 		_foreground_draw.draw_rect(Rect2(cam_x - 460.0, WATER_Y - 82.0, 920.0, 96.0), Color(0.94, 0.97, 0.99, 0.24))

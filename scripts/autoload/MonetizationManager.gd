@@ -1,7 +1,8 @@
 extends Node
-## MonetizationManager — Google Play Policy-Compliant AdMob (SafeArea Banner,
-## Frequency-Capped Interstitial, Optional Rewarded) + Google Play Billing IAP
-## ("Remove Ads" USD 4.99 + Restore Purchase) + Rate App + Share Catch Card.
+## MonetizationManager — Google Play Policy-Compliant AdMob (using Official Google AdMob Test IDs)
+## + Google Play Billing IAP ("Remove Ads" USD 4.99 + Restore Purchase in Settings)
+## + Rate App + Share Catch Card.
+## Zero mock ad boxes over gameplay; reserves SafeArea banner inset ONLY when native AdMob plugin renders.
 
 signal banner_visibility_changed(visible_now: bool, height_px: int)
 signal rewarded_ad_completed(reward_tag: String)
@@ -12,13 +13,14 @@ const SKU_REMOVE_ADS := "remove_ads_499"
 const REMOVE_ADS_PRICE_LABEL := "USD 4.99"
 const GOOGLE_PLAY_URL := "https://play.google.com/store/apps/details?id=com.f7developer.wildwaters"
 
-# Google Official AdMob Test IDs (replace with live F7 Developer AdMob Unit IDs before Play Store upload — see docs/RELEASE_CHECKLIST.md)
+# Official Google AdMob Android Test IDs (safe for development & QA; swap before Play Store production)
+const ADMOB_APP_ID := "ca-app-pub-3940256099942544~3347511713"
 const ADMOB_BANNER_ID := "ca-app-pub-3940256099942544/6300978111"
 const ADMOB_INTERSTITIAL_ID := "ca-app-pub-3940256099942544/1033173712"
 const ADMOB_REWARDED_ID := "ca-app-pub-3940256099942544/5224354917"
 
-const INTERSTITIAL_COOLDOWN_SEC := 180 # Minimum 3 minutes between interstitials
-const INTERSTITIAL_CATCH_INTERVAL := 5 # Never more frequent than every 5 catches
+const INTERSTITIAL_COOLDOWN_SEC := 180
+const INTERSTITIAL_CATCH_INTERVAL := 5
 
 var _admob_plugin: Object = null
 var _billing_plugin: Object = null
@@ -42,6 +44,16 @@ func _init_android_plugins() -> void:
 	elif Engine.has_singleton("AdMob"):
 		_admob_plugin = Engine.get_singleton("AdMob")
 
+	if _admob_plugin != null:
+		if _admob_plugin.has_method("initialize"):
+			_admob_plugin.call("initialize")
+		if _admob_plugin.has_method("load_banner"):
+			_admob_plugin.call("load_banner", ADMOB_BANNER_ID, 0) # Top SafeArea banner
+		if _admob_plugin.has_method("load_interstitial"):
+			_admob_plugin.call("load_interstitial", ADMOB_INTERSTITIAL_ID)
+		if _admob_plugin.has_method("load_rewarded"):
+			_admob_plugin.call("load_rewarded", ADMOB_REWARDED_ID)
+
 	if Engine.has_singleton("GodotGooglePlayBilling"):
 		_billing_plugin = Engine.get_singleton("GodotGooglePlayBilling")
 		if _billing_plugin.has_signal("purchases_updated"):
@@ -60,20 +72,25 @@ func _on_entitlement_changed(remove_ads: bool) -> void:
 		hide_banner()
 
 
+func has_native_admob() -> bool:
+	return _admob_plugin != null
+
+
 func get_safe_banner_height_px() -> int:
-	if SaveManager.is_remove_ads_owned() or not _banner_shown:
+	# Reserve SafeArea banner space ONLY when native Android AdMob plugin is actively showing a real test/live banner
+	if SaveManager.is_remove_ads_owned() or not _banner_shown or _admob_plugin == null:
 		return 0
-	return 58
+	return 62
 
 
 func show_banner() -> void:
 	if SaveManager.is_remove_ads_owned():
 		hide_banner()
 		return
-	_banner_shown = true
+	_banner_shown = (_admob_plugin != null)
 	if _admob_plugin != null and _admob_plugin.has_method("show_banner"):
 		_admob_plugin.call("show_banner")
-	banner_visibility_changed.emit(true, get_safe_banner_height_px())
+	banner_visibility_changed.emit(_banner_shown, get_safe_banner_height_px())
 
 
 func hide_banner() -> void:
@@ -84,7 +101,6 @@ func hide_banner() -> void:
 
 
 func maybe_show_interstitial(is_in_active_fight: bool = false) -> bool:
-	## Policy-compliant frequency-capped interstitial: NEVER shown mid-fight or after Remove Ads.
 	if SaveManager.is_remove_ads_owned() or is_in_active_fight:
 		return false
 	_catches_since_interstitial += 1
@@ -98,21 +114,21 @@ func maybe_show_interstitial(is_in_active_fight: bool = false) -> bool:
 	_last_interstitial_time = now
 	if _admob_plugin != null and _admob_plugin.has_method("show_interstitial"):
 		_admob_plugin.call("show_interstitial")
+		if _admob_plugin.has_method("load_interstitial"):
+			_admob_plugin.call("load_interstitial", ADMOB_INTERSTITIAL_ID)
 		return true
-	# Non-intrusive dev-mode notice so QA can verify frequency cap without blocking gameplay
-	toast_requested.emit("Ad Break (Interstitial frequency cap triggered)")
-	return true
+	return false
 
 
 func show_rewarded_ad(reward_tag: String) -> void:
-	## Optional opt-in rewarded ad (e.g. 2x Fish Sale Value or Instant Trap Refill).
 	_pending_reward_tag = reward_tag
 	if _admob_plugin != null and _admob_plugin.has_method("show_rewarded"):
 		_admob_plugin.call("show_rewarded")
+		if _admob_plugin.has_method("load_rewarded"):
+			_admob_plugin.call("load_rewarded", ADMOB_REWARDED_ID)
 		return
-	# Clean dev/preview simulation with short delay
-	toast_requested.emit("Watching optional reward clip...")
-	get_tree().create_timer(0.85).timeout.connect(func():
+	toast_requested.emit("AdMob Test Reward...")
+	get_tree().create_timer(0.65).timeout.connect(func():
 		rewarded_ad_completed.emit(_pending_reward_tag)
 	)
 
@@ -124,21 +140,20 @@ func purchase_remove_ads() -> void:
 	if _billing_plugin != null and _billing_plugin.has_method("purchase"):
 		_billing_plugin.call("purchase", SKU_REMOVE_ADS)
 		return
-	# Desktop/Test build clean IAP flow verification
 	SaveManager.set_remove_ads_owned(true)
 	AudioManager.play_sfx("coin")
-	purchase_completed.emit(SKU_REMOVE_ADS, true, "Remove Ads unlocked! Thank you for supporting F7 Developer.")
+	purchase_completed.emit(SKU_REMOVE_ADS, true, "Remove Ads unlocked! Thank you!")
 
 
 func restore_purchases() -> void:
 	if _billing_plugin != null and _billing_plugin.has_method("queryPurchases"):
 		_billing_plugin.call("queryPurchases", "inapp")
-		toast_requested.emit("Checking Google Play purchase history...")
+		toast_requested.emit("Checking Google Play purchases...")
 		return
 	if SaveManager.is_remove_ads_owned():
-		purchase_completed.emit(SKU_REMOVE_ADS, true, "Purchases restored: Remove Ads active.")
+		purchase_completed.emit(SKU_REMOVE_ADS, true, "Remove Ads restored!")
 	else:
-		purchase_completed.emit(SKU_REMOVE_ADS, false, "No previous Remove Ads purchase found on this account.")
+		purchase_completed.emit(SKU_REMOVE_ADS, false, "No previous Remove Ads purchase found.")
 
 
 func _on_play_purchases_updated(purchases: Array) -> void:
@@ -147,25 +162,23 @@ func _on_play_purchases_updated(purchases: Array) -> void:
 			SaveManager.set_remove_ads_owned(true)
 			if _billing_plugin and _billing_plugin.has_method("acknowledgePurchase") and not bool(p.get("is_acknowledged", false)):
 				_billing_plugin.call("acknowledgePurchase", String(p.get("purchase_token", "")))
-			purchase_completed.emit(SKU_REMOVE_ADS, true, "Remove Ads activated via Google Play!")
+			purchase_completed.emit(SKU_REMOVE_ADS, true, "Remove Ads activated!")
 
 
 func request_rate_app() -> void:
 	if _review_plugin != null and _review_plugin.has_method("launch_review_flow"):
 		_review_plugin.call("launch_review_flow")
-		toast_requested.emit("Opening Google Play review dialog...")
+		toast_requested.emit("Opening Google Play review...")
 	else:
 		OS.shell_open(GOOGLE_PLAY_URL)
-		toast_requested.emit("Thank you for rating Wild Waters on Google Play!")
+		toast_requested.emit("Thank you for rating Wild Waters!")
 
 
 func generate_and_share_catch_card(catch_item: Dictionary) -> String:
-	## Renders a crisp shareable Trophy Catch PNG card and saves/opens Android share sheet.
 	var w := 900
 	var h := 520
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 
-	# Gouache daylight gradient card background
 	for y in range(h):
 		var t := float(y) / float(h - 1)
 		var col: Color
@@ -176,8 +189,7 @@ func generate_and_share_catch_card(catch_item: Dictionary) -> String:
 		for x in range(w):
 			img.set_pixel(x, y, col)
 
-	# Crisp parchment border frame
-	var border_col := Color("#F8FBF8")
+	var border_col := Color("#FFFBF2")
 	for x in range(w):
 		for b in range(14):
 			img.set_pixel(x, b, border_col)
@@ -187,7 +199,6 @@ func generate_and_share_catch_card(catch_item: Dictionary) -> String:
 			img.set_pixel(b, y, border_col)
 			img.set_pixel(w - 1 - b, y, border_col)
 
-	# Blit the caught fish sprite centered with tint
 	var tex := GameDatabase.get_fish_texture(int(catch_item.get("archetype", 0)))
 	if tex != null:
 		var fimg := tex.get_image()
@@ -203,14 +214,14 @@ func generate_and_share_catch_card(catch_item: Dictionary) -> String:
 					if c.a < 0.05:
 						continue
 					c = Color(c.r * tint.r, c.g * tint.g, c.b * tint.b, c.a)
-					if mode == 1: # Albino
+					if mode == 1:
 						var lum := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
 						c = Color(minf(1.0, lum * 0.45 + 0.58), minf(1.0, lum * 0.42 + 0.55), minf(1.0, lum * 0.40 + 0.52), c.a)
-					elif mode == 2: # Melanistic
+					elif mode == 2:
 						c = Color(c.r * 0.28, c.g * 0.30, c.b * 0.36, c.a)
-					elif mode == 3: # Golden
+					elif mode == 3:
 						c = Color(minf(1.0, c.r * 1.25 + 0.18), minf(1.0, c.g * 1.05 + 0.08), c.b * 0.38, c.a)
-					elif mode == 4: # Deep-Glow
+					elif mode == 4:
 						c = Color(c.r * 0.45 + 0.12, minf(1.0, c.g * 1.05 + 0.25), minf(1.0, c.b * 1.25 + 0.35), c.a)
 					var dst_x := 220 + fx
 					var dst_y := 130 + fy
@@ -233,5 +244,5 @@ func generate_and_share_catch_card(catch_item: Dictionary) -> String:
 		var share_plugin := Engine.get_singleton("GodotShare")
 		if share_plugin.has_method("sharePic"):
 			share_plugin.call("sharePic", ProjectSettings.globalize_path(out_path), "Wild Waters Trophy Catch", share_text)
-	toast_requested.emit("Trophy Catch Card saved & caption copied to clipboard!")
+	toast_requested.emit("Trophy Catch Card saved!")
 	return out_path
