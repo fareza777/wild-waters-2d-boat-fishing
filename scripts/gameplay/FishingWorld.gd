@@ -209,8 +209,8 @@ func _build_scene_layers() -> void:
 
 func _init_atmosphere() -> void:
 	stars.clear()
-	for _i in range(42):
-		stars.append({"x": randf_range(-380.0, 380.0), "y": randf_range(24.0, 235.0), "r": randf_range(1.2, 2.8), "phase": randf() * TAU})
+	for _i in range(34):
+		stars.append({"x": randf_range(-380.0, 380.0), "y": randf_range(16.0, 118.0), "r": randf_range(1.1, 2.3), "phase": randf() * TAU})
 	motes.clear()
 	for _i in range(44):
 		motes.append({"x": randf_range(-420.0, 420.0), "y": randf_range(WATER_Y + 35.0, SEABED_Y - 50.0), "r": randf_range(1.6, 3.8), "phase": randf() * TAU})
@@ -1240,20 +1240,62 @@ func _draw_underwater_scenery() -> void:
 	var bed_col := Color(String(current_biome.get("seabed_color", "#4F6B4E")))
 	var w_deep := Color(String(current_biome.get("water_deep", "#0E3B3E")))
 
-	# Physical Wooden Harbor Pier & Glowing Market Lantern Post (drawn behind boat so boat moors cleanly alongside!)
+	# Physical Wooden Harbor Pier & Hanging Lantern Post (drawn behind boat so boat moors cleanly alongside)
 	if absf(PIER_X - cam_x) < 520.0:
 		var px0 := 40.0
 		var px1 := PIER_X + 18.0
 		var deck_y := WATER_Y - 46.0
+		# Timber pilings with highlight, shadow & underwater fade
 		for post_x in [110.0, 220.0, 330.0]:
-			_underwater_draw.draw_rect(Rect2(post_x - 10.0, deck_y, 20.0, 210.0), Color("#4A3524"))
-			_underwater_draw.draw_rect(Rect2(post_x - 10.0, WATER_Y, 20.0, 160.0), Color(0.15, 0.22, 0.20, 0.55))
-		_underwater_draw.draw_rect(Rect2(px0, deck_y - 10.0, px1 - px0, 18.0), Color("#7D5634"))
-		_underwater_draw.draw_rect(Rect2(px0, deck_y - 10.0, px1 - px0, 5.0), Color("#A6774B"))
-		var lp := Vector2(px1 - 18.0, deck_y - 78.0)
-		_underwater_draw.draw_line(Vector2(px1 - 18.0, deck_y - 10.0), lp, Color("#4A3524"), 7.0)
-		_underwater_draw.draw_circle(lp, 34.0, Color(1.0, 0.82, 0.36, 0.22 + _cur_lantern_glow * 0.24))
-		_underwater_draw.draw_circle(lp, 10.0, Color("#FFE787"))
+			_underwater_draw.draw_rect(Rect2(post_x - 11.0, deck_y - 16.0, 22.0, 226.0), Color("#3D2B1C"))
+			_underwater_draw.draw_rect(Rect2(post_x - 9.0, deck_y - 14.0, 14.0, WATER_Y - deck_y + 14.0), Color("#5E432C"))
+			_underwater_draw.draw_rect(Rect2(post_x - 7.0, deck_y - 14.0, 4.0, WATER_Y - deck_y + 14.0), Color("#7D5B3E"))
+			# Rope wrap near mooring post top
+			_underwater_draw.draw_rect(Rect2(post_x - 12.0, deck_y - 11.0, 24.0, 5.0), Color("#C2A06B"))
+			# Submerged darkened piling tint & waterline foam ring
+			_underwater_draw.draw_rect(Rect2(post_x - 11.0, WATER_Y, 22.0, 175.0), Color(0.08, 0.22, 0.22, 0.62))
+			_underwater_draw.draw_line(Vector2(post_x - 15.0, WATER_Y + 2.0), Vector2(post_x + 15.0, WATER_Y + 2.0), Color(0.95, 1.0, 0.99, 0.55), 2.5)
+		# Cross-brace timber beam under deck
+		_underwater_draw.draw_rect(Rect2(px0, deck_y + 5.0, px1 - px0 - 6.0, 8.0), Color("#4A3422"))
+		# Planked wooden deck with individual slat seams
+		_underwater_draw.draw_rect(Rect2(px0, deck_y - 10.0, px1 - px0, 17.0), Color("#7D5634"))
+		_underwater_draw.draw_rect(Rect2(px0, deck_y - 10.0, px1 - px0, 5.0), Color("#A97B4F"))
+		var plank_x := px0 + 18.0
+		while plank_x < px1 - 6.0:
+			_underwater_draw.draw_line(Vector2(plank_x, deck_y - 10.0), Vector2(plank_x, deck_y + 6.0), Color("#4E3520"), 1.6)
+			plank_x += 22.0
+		# Classic crooked wooden post + iron arm + swaying hanging lantern
+		var post_base_x := px1 - 24.0
+		var post_top := Vector2(post_base_x, deck_y - 90.0)
+		var arm_tip := Vector2(post_base_x + 22.0, deck_y - 84.0)
+		_underwater_draw.draw_line(Vector2(post_base_x, deck_y - 10.0), post_top, Color("#3E2B1C"), 7.0)
+		_underwater_draw.draw_line(Vector2(post_base_x - 1.5, deck_y - 10.0), post_top + Vector2(-1.5, 2.0), Color("#6B4C32"), 2.4)
+		_underwater_draw.draw_line(post_top + Vector2(-2.0, 6.0), arm_tip, Color("#2E2623"), 4.0)
+		_underwater_draw.draw_line(post_top + Vector2(0.0, 22.0), post_top + Vector2(14.0, 6.0), Color("#2E2623"), 2.6)
+		var sway := sin(t * 1.7) * 2.2
+		var lp := Vector2(arm_tip.x + sway, arm_tip.y + 16.0)
+		# Lantern chain, iron hood, glass cage & finial
+		_underwater_draw.draw_line(arm_tip, lp + Vector2(0.0, -9.0), Color("#2E2623"), 2.0)
+		var glow_str := 0.25 + _cur_lantern_glow * 0.75
+		var flicker := 0.94 + 0.06 * sin(t * 6.5)
+		if glow_str > 0.28:
+			_underwater_draw.draw_circle(lp, 44.0 * glow_str, Color(1.0, 0.78, 0.34, 0.10 * glow_str * flicker))
+			_underwater_draw.draw_circle(lp, 22.0 * glow_str, Color(1.0, 0.86, 0.48, 0.22 * glow_str * flicker))
+		# Glass core
+		var glass_col := Color("#FFF0A6").lerp(Color("#D6DFDB"), 1.0 - glow_str)
+		_underwater_draw.draw_rect(Rect2(lp.x - 5.5, lp.y - 6.0, 11.0, 13.0), glass_col)
+		# Iron lantern roof cap, frame & base
+		var hood := PackedVector2Array([lp + Vector2(-9.0, -5.0), lp + Vector2(9.0, -5.0), lp + Vector2(0.0, -12.0)])
+		_underwater_draw.draw_colored_polygon(hood, Color("#292321"))
+		_underwater_draw.draw_rect(Rect2(lp.x - 7.0, lp.y + 6.5, 14.0, 3.5), Color("#292321"))
+		_underwater_draw.draw_line(lp + Vector2(-5.5, -5.0), lp + Vector2(-5.5, 7.0), Color("#292321"), 1.6)
+		_underwater_draw.draw_line(lp + Vector2(5.5, -5.0), lp + Vector2(5.5, 7.0), Color("#292321"), 1.6)
+		# Soft warm lantern shimmer on water at Dusk/Night
+		if _cur_lantern_glow > 0.1:
+			for sh_i in range(3):
+				var sy := WATER_Y + 14.0 + sh_i * 12.0
+				var sw := 20.0 - sh_i * 4.5 + sin(t * 3.8 + sh_i) * 4.0
+				_underwater_draw.draw_line(Vector2(lp.x - sw, sy), Vector2(lp.x + sw, sy), Color(1.0, 0.82, 0.40, (0.28 - sh_i * 0.07) * _cur_lantern_glow), 2.5)
 
 	for m in motes:
 		var mx := cam_x + float(m["x"]) + sin(t * 0.6 + float(m["phase"])) * 18.0
@@ -1364,20 +1406,56 @@ func _draw_foreground_fx() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var tname := get_time_name()
 
-	# 1. Celestial Sun / Moon & Night Stars
+	# 1. Painterly Sky Atmosphere (No hard flat circles over hills/bridges!)
+	var phase_u := clampf(_env_timer / PHASE_DURATION, 0.0, 1.0)
+	var wname_sky := get_weather_name()
+	var sky_clear_f := 0.35 if wname_sky in ["Overcast", "Rain"] else 1.0
 	if tname == "Night":
+		# Twinkling stars strictly in the upper sky band above the treeline
 		for st in stars:
-			var tw := 0.45 + 0.55 * sin(t * 2.2 + float(st["phase"]))
-			_foreground_draw.draw_circle(Vector2(cam_x + float(st["x"]), float(st["y"])), float(st["r"]), Color(0.95, 0.98, 1.0, tw * 0.85))
-		var moon_p := Vector2(cam_x + 210.0, 145.0)
-		_foreground_draw.draw_circle(moon_p, 48.0, Color(0.85, 0.92, 1.0, 0.14))
-		_foreground_draw.draw_circle(moon_p, 24.0, Color(0.98, 0.96, 0.84, 0.92))
-	elif tname in ["Morning", "Dusk"]:
-		var sun_p := Vector2(cam_x - 190.0 if tname == "Morning" else cam_x + 190.0, 175.0)
-		var sun_c := Color(1.0, 0.92, 0.65) if tname == "Morning" else Color(1.0, 0.66, 0.42)
-		_foreground_draw.draw_circle(sun_p, 74.0, Color(sun_c.r, sun_c.g, sun_c.b, 0.14))
-		_foreground_draw.draw_circle(sun_p, 40.0, Color(sun_c.r, sun_c.g, sun_c.b, 0.24))
-		_foreground_draw.draw_circle(sun_p, 20.0, Color(1.0, 0.98, 0.88, 0.88))
+			var sy := float(st["y"])
+			var edge_fade := clampf(1.0 - (sy - 72.0) / 52.0, 0.15, 1.0)
+			var tw := 0.45 + 0.55 * sin(t * 2.1 + float(st["phase"]))
+			_foreground_draw.draw_circle(Vector2(cam_x + float(st["x"]), sy), float(st["r"]), Color(0.95, 0.98, 1.0, tw * 0.72 * edge_fade * sky_clear_f))
+		# Soft Crescent Moon in the open upper night sky drifting gently with time
+		var moon_x := cam_x + lerpf(40.0, 130.0, phase_u)
+		var moon_y := 162.0 - sin(phase_u * PI) * 14.0
+		var moon_p := Vector2(moon_x, moon_y)
+		_foreground_draw.draw_circle(moon_p, 42.0, Color(0.76, 0.88, 1.0, 0.08 * sky_clear_f))
+		_foreground_draw.draw_circle(moon_p, 24.0, Color(0.88, 0.94, 1.0, 0.14 * sky_clear_f))
+		# Guaranteed non-self-intersecting crescent polygon (outer circular arc + inner quadratic Bezier return)
+		var cres_pts := PackedVector2Array()
+		var r_out := 13.5
+		var ang0 := PI * 0.36
+		var ang1 := TAU - PI * 0.36
+		for i in range(15):
+			var a := lerpf(ang0, ang1, float(i) / 14.0)
+			cres_pts.append(moon_p + Vector2(cos(a) * r_out, sin(a) * r_out))
+		var p_end := cres_pts[cres_pts.size() - 1]
+		var p_start := cres_pts[0]
+		var p_ctrl := moon_p + Vector2(-7.2, 0.0)
+		for i in range(1, 12):
+			var u := float(i) / 12.0
+			var inv := 1.0 - u
+			cres_pts.append(inv * inv * p_end + 2.0 * inv * u * p_ctrl + u * u * p_start)
+		_foreground_draw.draw_colored_polygon(cres_pts, Color(0.98, 0.97, 0.88, 0.90 * sky_clear_f))
+	elif tname in ["Morning", "Dusk"] and sky_clear_f > 0.5:
+		# Soft atmospheric sunlight wash & subtle golden sunbeams from upper corner (never overlaps hills as a flat dot)
+		var beam_x := cam_x + (lerpf(-230.0, -140.0, phase_u) if tname == "Morning" else lerpf(140.0, 230.0, phase_u))
+		var glow_c := Color(1.0, 0.92, 0.68) if tname == "Morning" else Color(1.0, 0.66, 0.38)
+		var src := Vector2(beam_x, 38.0)
+		_foreground_draw.draw_circle(src, 155.0, Color(glow_c.r, glow_c.g, glow_c.b, 0.09))
+		_foreground_draw.draw_circle(src, 92.0, Color(glow_c.r, glow_c.g, glow_c.b, 0.11))
+		var ray_dir := 1.0 if tname == "Morning" else -1.0
+		for r_i in range(3):
+			var spread := float(r_i - 1) * 58.0
+			var ray_poly := PackedVector2Array([
+				src + Vector2(spread * 0.25 - 12.0, 0.0),
+				src + Vector2(spread * 0.25 + 14.0, 0.0),
+				Vector2(beam_x + ray_dir * 165.0 + spread + 38.0, WATER_Y - 12.0),
+				Vector2(beam_x + ray_dir * 165.0 + spread - 32.0, WATER_Y - 12.0)
+			])
+			_foreground_draw.draw_colored_polygon(ray_poly, Color(glow_c.r, glow_c.g, glow_c.b, 0.045))
 
 	# 2. Harbor Pier is rendered cleanly behind boat in _underwater_draw!
 
@@ -1409,19 +1487,21 @@ func _draw_foreground_fx() -> void:
 					if absf(dx - cam_x) < 460.0:
 						_foreground_draw.draw_arc(Vector2(dx, dy + 16.0), 22.0, PI * 1.1, PI * 1.9, 14, Color("#3B697D"), 7.0)
 
-	# 4. Warm Boat Bow Lantern (Upgraded Brass Lantern shines 1.6x wider!)
+	# 4. Warm Boat Bow Lantern (Proper compact brass housing + soft warm glow; Upgraded Brass Lantern shines 1.55x wider!)
 	var bob := sin(t * 2.1 + boat_x * 0.015) * 4.5
 	if _cur_lantern_glow > 0.04:
 		var lp := Vector2(boat_x + boat_facing * 88.0, BOAT_Y + 6.0 + bob)
 		var mult := 1.55 if SaveManager.has_brass_lantern() else 1.0
 		var g := _cur_lantern_glow * (0.92 + 0.08 * sin(t * 5.2))
-		_foreground_draw.draw_circle(lp, 68.0 * mult, Color(1.0, 0.78, 0.34, 0.14 * g))
-		_foreground_draw.draw_circle(lp, 34.0 * mult, Color(1.0, 0.84, 0.42, 0.26 * g))
-		_foreground_draw.draw_circle(lp, 8.0 * (1.2 if mult > 1.0 else 1.0), Color(1.0, 0.96, 0.78, 0.95 * g))
+		_foreground_draw.draw_circle(lp, 62.0 * mult, Color(1.0, 0.78, 0.34, 0.11 * g))
+		_foreground_draw.draw_circle(lp, 28.0 * mult, Color(1.0, 0.84, 0.42, 0.22 * g))
+		_foreground_draw.draw_rect(Rect2(lp.x - 4.0, lp.y - 5.0, 8.0, 9.0), Color(1.0, 0.94, 0.72, 0.95 * g))
+		_foreground_draw.draw_rect(Rect2(lp.x - 5.5, lp.y - 7.5, 11.0, 3.0), Color("#3D2E1E"))
+		_foreground_draw.draw_rect(Rect2(lp.x - 5.0, lp.y + 3.5, 10.0, 2.5), Color("#3D2E1E"))
 		for r_i in range(4):
 			var ry := WATER_Y + 12.0 + r_i * 11.0
-			var rw := (36.0 * mult - r_i * 6.0) + sin(t * 4.0 + r_i) * 6.0
-			_foreground_draw.draw_line(Vector2(lp.x - rw, ry), Vector2(lp.x + rw, ry), Color(1.0, 0.82, 0.38, (0.38 - r_i * 0.08) * g), 3.0)
+			var rw := (34.0 * mult - r_i * 6.0) + sin(t * 4.0 + r_i) * 6.0
+			_foreground_draw.draw_line(Vector2(lp.x - rw, ry), Vector2(lp.x + rw, ry), Color(1.0, 0.82, 0.38, (0.34 - r_i * 0.07) * g), 2.8)
 
 	# 5. Floating Drift Bottles
 	for b in drift_bottles:
