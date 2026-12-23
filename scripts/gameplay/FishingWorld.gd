@@ -17,7 +17,7 @@ signal status_banner_requested(msg: String)
 
 const WATER_Y := 270.0
 const SEABED_Y := 700.0
-const BOAT_Y := 248.0
+const BOAT_Y := 234.0
 
 # Fishing states: SAILING | AIMING | CASTING | LURE_ACTIVE | REEL_DUEL
 var fishing_state: String = "SAILING"
@@ -172,6 +172,7 @@ func load_biome(biome_id: String) -> void:
 			var sp := Sprite2D.new()
 			sp.texture = tex
 			sp.centered = false
+			sp.flip_h = (posmod(i, 2) == 1)
 			sp.position = Vector2(i * tile_w, -152.0)
 			_bg_layer.add_child(sp)
 			_bg_sprites.append(sp)

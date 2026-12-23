@@ -43,6 +43,7 @@ func _ready() -> void:
 
 	modals = ModalsManager.new()
 	ui_layer.add_child(modals)
+	modals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	# Wire world & manager signals
 	world.state_changed.connect(_on_fishing_state_changed)

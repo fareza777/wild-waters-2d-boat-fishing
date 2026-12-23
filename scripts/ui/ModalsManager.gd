@@ -22,16 +22,23 @@ var _aquarium_tank: Control = null
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	anchor_left = 0.0
+	anchor_top = 0.0
+	anchor_right = 1.0
+	anchor_bottom = 1.0
+	offset_left = 0.0
+	offset_top = 0.0
+	offset_right = 0.0
+	offset_bottom = 0.0
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_backdrop = ColorRect.new()
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_backdrop)
 
 	_center_host = CenterContainer.new()
-	_center_host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_center_host)
 
 	ThemeManager.theme_changed.connect(_on_theme_changed)
