@@ -129,16 +129,30 @@ func _build_hud() -> void:
 	bh.add_theme_constant_override("separation", 8)
 	bh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	biome_btn.add_child(bh)
+	var bh_pad := MarginContainer.new()
+	bh_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh_pad.add_theme_constant_override("margin_left", 10)
+	bh_pad.add_theme_constant_override("margin_right", 10)
+	bh_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bh.add_child(bh_pad)
+	var bh_in := HBoxContainer.new()
+	bh_in.alignment = BoxContainer.ALIGNMENT_CENTER
+	bh_in.add_theme_constant_override("separation", 8)
+	bh_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bh_pad.add_child(bh_in)
 	var map_ic := TextureRect.new()
 	map_ic.texture = ThemeManager.get_icon("map")
-	map_ic.custom_minimum_size = Vector2(36, 36)
+	map_ic.custom_minimum_size = Vector2(34, 34)
 	map_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	map_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bh.add_child(map_ic)
-	_biome_lbl = ThemeManager.make_bold_label("Emerald River", 20)
+	bh_in.add_child(map_ic)
+	_biome_lbl = ThemeManager.make_bold_label("Emerald River", 19)
+	_biome_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_biome_lbl.clip_text = true
+	_biome_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_biome_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bh.add_child(_biome_lbl)
+	bh_in.add_child(_biome_lbl)
 
 	var weather_btn := Button.new()
 	weather_btn.custom_minimum_size = Vector2(62, 62)
@@ -201,9 +215,13 @@ func _build_hud() -> void:
 
 	_toast_panel = PanelContainer.new()
 	_toast_panel.visible = false
+	_toast_panel.custom_minimum_size = Vector2(0, 44)
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_center.add_child(_toast_panel)
-	_toast_lbl = ThemeManager.make_bold_label("", 19, Color.WHITE)
+	_toast_lbl = ThemeManager.make_bold_label("", 17, Color.WHITE)
+	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_lbl.custom_minimum_size = Vector2(460, 0)
 	_toast_panel.add_child(_toast_lbl)
 
 	_toast_timer = Timer.new()
@@ -370,10 +388,10 @@ func _build_hud() -> void:
 	_primary_btn = Button.new()
 	_primary_btn.text = "HOLD TO CAST"
 	_primary_btn.icon = ThemeManager.get_icon("cast")
-	_primary_btn.expand_icon = false
+	_primary_btn.add_theme_constant_override("icon_max_width", 42)
 	_primary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_primary_btn.custom_minimum_size = Vector2(190, 84)
-	_primary_btn.add_theme_font_size_override("font_size", 24)
+	_primary_btn.add_theme_font_size_override("font_size", 23)
 	_primary_btn.button_down.connect(_on_primary_down)
 	_primary_btn.button_up.connect(_on_primary_up)
 	bot_row.add_child(_primary_btn)
@@ -546,13 +564,14 @@ func _on_duel_updated(tension_v: float, s_min: float, s_max: float, progress: fl
 	_duel_dist_lbl.text = "%.1fm → Boat" % dist_m
 	_counter_btn.visible = counter_ready
 	if snag_risk:
-		_duel_status_lbl.text = "SNAG RISK! REEL UP!"
+		_duel_status_lbl.text = "SNAG RISK — REEL UP!"
 		_duel_status_pill.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#C96B16"), Color("#8A4409"), Color("#632E04"), 12, 6))
 	elif is_surging:
-		_duel_status_lbl.text = "SURGING! RELEASE REEL!"
+		_duel_status_lbl.text = "SURGING — RELEASE!"
 		_duel_status_pill.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#D64541"), Color("#942926"), Color("#781D1A"), 12, 6))
 	else:
-		_duel_status_lbl.text = "%s TIRED — REEL IN!" % fish_hint
+		var short_hint := fish_hint if fish_hint.length() <= 14 else fish_hint.substr(0, 13) + "…"
+		_duel_status_lbl.text = "%s — REEL IN!" % short_hint
 		_duel_status_pill.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#1C8F66"), Color("#126145"), Color("#0B422E"), 12, 6))
 
 	var w := _tension_bar.size.x

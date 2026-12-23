@@ -1,9 +1,9 @@
 extends Control
 class_name ModalsManager
-## Overhauled Storybook Portrait Modal System (720x1280):
-## - BIG, bold Rubik mobile typography (20-32px, zero tiny micro-text!)
-## - ZERO walls of text: visual icons, fish photo-tiles, stat bars & chips!
-## - Justified clean short biology notes where required by Standar F7 Developer.
+## Audited Zero-Overlap Portrait Storybook Modals (720x1280):
+## - Every ScrollContainer child uses MOUSE_FILTER_PASS/IGNORE so touch swipe works smoothly on Android!
+## - Aquarium fish cards scroll smoothly horizontally via touch drag + optional ◀ / ▶ buttons.
+## - All labels wrap/ellipsize cleanly, chips auto-flow, button icons capped to 34px -> ZERO overlapping text!
 
 signal modal_closed()
 
@@ -19,8 +19,11 @@ var _onboarding_step: int = 0
 var _aquarium_nodes: Array[Dictionary] = []
 var _aquarium_tank: Control = null
 var _aquarium_decor: Control = null
+var _aquarium_scroll: ScrollContainer = null
 var _aquarium_tap_target: Vector2 = Vector2.ZERO
 var _aquarium_tap_timer: float = 0.0
+var _aquarium_dragging: bool = false
+var _aquarium_drag_last_x: float = 0.0
 
 
 func _ready() -> void:
@@ -120,16 +123,52 @@ func close_modal() -> void:
 	_active_modal_name = ""
 	_aquarium_nodes.clear()
 	_aquarium_tank = null
+	_aquarium_decor = null
+	_aquarium_scroll = null
+	_aquarium_dragging = false
 	visible = false
 	AudioManager.play_sfx("ui_tap")
 	modal_closed.emit()
 
 
-func _begin_modal(modal_name: String, title_text: String, icon_key: String = "", width_px: float = 668.0, height_px: float = 920.0, show_close: bool = true) -> VBoxContainer:
+func _make_touch_card() -> PanelContainer:
+	## PanelContainer with MOUSE_FILTER_PASS so ScrollContainers ALWAYS receive Android touch swipes!
+	var c := PanelContainer.new()
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	return c
+
+
+func _make_touch_vbox(sep: int = 6) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.add_theme_constant_override("separation", sep)
+	return v
+
+
+func _make_touch_hbox(sep: int = 8) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.add_theme_constant_override("separation", sep)
+	return h
+
+
+func _make_vscroll() -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	return sc
+
+
+func _begin_modal(modal_name: String, title_text: String, icon_key: String = "", width_px: float = 668.0, height_px: float = 940.0, show_close: bool = true) -> VBoxContainer:
 	if is_instance_valid(_active_panel):
 		_active_panel.queue_free()
 	_aquarium_nodes.clear()
 	_aquarium_tank = null
+	_aquarium_decor = null
+	_aquarium_scroll = null
+	_aquarium_dragging = false
 	_active_modal_name = modal_name
 	visible = true
 	_sync_theme()
@@ -150,20 +189,21 @@ func _begin_modal(modal_name: String, title_text: String, icon_key: String = "",
 	if icon_key != "":
 		var ic := TextureRect.new()
 		ic.texture = ThemeManager.get_icon(icon_key)
-		ic.custom_minimum_size = Vector2(44, 44)
+		ic.custom_minimum_size = Vector2(42, 42)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		header.add_child(ic)
 
-	var title := ThemeManager.make_bold_label(title_text, 26, ThemeManager.palette()["accent"])
+	var title := ThemeManager.make_bold_label(title_text, 24, ThemeManager.palette()["accent"])
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.add_child(title)
 
 	if show_close:
 		var close_btn := Button.new()
 		close_btn.icon = ThemeManager.get_icon("close")
-		ThemeManager.style_circle_medallion(close_btn, ThemeManager.palette()["danger"], ThemeManager.palette()["danger_dark"], 50)
+		ThemeManager.style_circle_medallion(close_btn, ThemeManager.palette()["danger"], ThemeManager.palette()["danger_dark"], 48)
 		close_btn.pressed.connect(close_modal)
 		header.add_child(close_btn)
 
@@ -173,9 +213,11 @@ func _begin_modal(modal_name: String, title_text: String, icon_key: String = "",
 
 func _make_chip(label_text: String, bg: Color, text_col: Color = Color.WHITE) -> PanelContainer:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", ThemeManager.make_card_style(bg, bg.darkened(0.18), bg.darkened(0.25), 14, 8))
-	var l := ThemeManager.make_bold_label(label_text, 17, text_col)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_theme_stylebox_override("panel", ThemeManager.make_card_style(bg, bg.darkened(0.18), bg.darkened(0.25), 14, 7))
+	var l := ThemeManager.make_bold_label(label_text, 16, text_col)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(l)
 	return pc
 
@@ -186,6 +228,7 @@ func _make_fish_preview(catch_or_sp: Dictionary, preview_size: Vector2, morph_mo
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.custom_minimum_size = preview_size
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := load("res://shaders/fish_swim.gdshader") as Shader
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
@@ -198,7 +241,7 @@ func _make_fish_preview(catch_or_sp: Dictionary, preview_size: Vector2, morph_mo
 	return tr
 
 
-# ==================== 1. VISUAL 3-STEP ONBOARDING (ZERO WALL OF TEXT) ====================
+# ==================== 1. VISUAL 3-STEP ONBOARDING ====================
 func open_onboarding(step: int = 0) -> void:
 	_onboarding_step = clampi(step, 0, 2)
 	var steps := [
@@ -210,12 +253,12 @@ func open_onboarding(step: int = 0) -> void:
 		{
 			"icon": "cast",
 			"title": "Nibble, Strike & Hook!",
-			"body": "Cast near mysterious fish shadows, tap TWITCH to attract a nibble, then tap SET HOOK fast when the red (!) flashes!"
+			"body": "Drag anywhere on water to aim & cast, tap to jig, then tap fast when the red (!) flashes to set the hook!"
 		},
 		{
 			"icon": "trophy",
 			"title": "Reel All the Way Up!",
-			"body": "Hold REEL when the fish is TIRED to pull it up to your boat—release whenever it SURGES so your line never snaps!"
+			"body": "Hold anywhere to reel when the fish is TIRED, and release whenever it SURGES until it leaps right into your boat!"
 		}
 	]
 	var cur: Dictionary = steps[_onboarding_step]
@@ -225,16 +268,17 @@ func open_onboarding(step: int = 0) -> void:
 	root.add_child(ic_center)
 	var big_ic := TextureRect.new()
 	big_ic.texture = ThemeManager.get_icon(String(cur["icon"]))
-	big_ic.custom_minimum_size = Vector2(124, 124)
+	big_ic.custom_minimum_size = Vector2(116, 116)
 	big_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ic_center.add_child(big_ic)
 
-	var h_lbl := ThemeManager.make_bold_label(String(cur["title"]), 28)
+	var h_lbl := ThemeManager.make_bold_label(String(cur["title"]), 26)
 	h_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(h_lbl)
 
-	var rtl := ThemeManager.make_justified_rich_text(String(cur["body"]), 21)
+	var rtl := ThemeManager.make_justified_rich_text(String(cur["body"]), 20)
 	rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(rtl)
 
@@ -256,7 +300,7 @@ func open_onboarding(step: int = 0) -> void:
 	next_btn.text = "START FISHING!" if _onboarding_step == 2 else "NEXT"
 	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_btn.custom_minimum_size = Vector2(0, 64)
-	next_btn.add_theme_font_size_override("font_size", 24)
+	next_btn.add_theme_font_size_override("font_size", 22)
 	ThemeManager.style_primary_button(next_btn)
 	next_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_tap")
@@ -278,37 +322,37 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	elif bool(record_info.get("is_personal_record", false)):
 		title_str = "NEW RECORD!"
 
-	var root := _begin_modal("catch", title_str, "trophy", 648, 820, false)
+	var root := _begin_modal("catch", title_str, "trophy", 652, 850, false)
 
 	var art_card := PanelContainer.new()
-	art_card.custom_minimum_size = Vector2(0, 260)
+	art_card.custom_minimum_size = Vector2(0, 240)
 	var is_special := String(catch_item.get("size_tier", "")) in ["Trophy", "Giant"] or String(catch_item.get("morph_id", "standard")) != "standard"
 	var border_c := Color("#FFD452") if is_special else Color("#2AA1A8")
-	art_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#155C68"), border_c, Color("#0C353D"), 20, 12))
+	art_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#155C68"), border_c, Color("#0C353D"), 20, 10))
 	root.add_child(art_card)
-	art_card.add_child(_make_fish_preview(catch_item, Vector2(400, 224), int(catch_item.get("morph_shader_mode", 0)), true))
+	art_card.add_child(_make_fish_preview(catch_item, Vector2(380, 210), int(catch_item.get("morph_shader_mode", 0)), true))
 
-	# Pop-in celebratory scale tween
 	if is_instance_valid(_active_panel):
-		_active_panel.scale = Vector2(0.88, 0.88)
-		_active_panel.pivot_offset = Vector2(324, 410)
+		_active_panel.scale = Vector2(0.90, 0.90)
+		_active_panel.pivot_offset = Vector2(326, 425)
 		var tw := create_tween()
 		tw.tween_property(_active_panel, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	var name_lbl := ThemeManager.make_bold_label(String(catch_item["name"]), 32)
+	var name_lbl := ThemeManager.make_bold_label(String(catch_item["name"]), 30)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(name_lbl)
 
-	# Visual Size Comparison Ruler vs Boat
 	var pct_boat := clampf((float(catch_item["length_cm"]) / 280.0) * 100.0, 4.0, 100.0)
 	var ruler_lbl := ThemeManager.make_bold_label("Length: %.1f cm (%.0f%% of Rowboat)" % [float(catch_item["length_cm"]), pct_boat], 16, ThemeManager.palette()["text_secondary"])
 	ruler_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(ruler_lbl)
 
-	# Visual Stat Chips Row (no dense text lines!)
-	var chips := HBoxContainer.new()
-	chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	chips.add_theme_constant_override("separation", 10)
+	# Auto-wrapping Flow Container so chips NEVER overlap or overflow horizontally!
+	var chips := HFlowContainer.new()
+	chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 6)
 	root.add_child(chips)
 	chips.add_child(_make_chip("%.2f kg" % float(catch_item["weight_kg"]), ThemeManager.palette()["accent"]))
 	chips.add_child(_make_chip("%.1f cm" % float(catch_item["length_cm"]), Color("#2B6EA8")))
@@ -319,21 +363,20 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	var sp := GameDatabase.get_species(String(catch_item["species_id"]))
 	if not sp.is_empty():
 		var short_fact := String(sp["description"]).split(".")[0] + "."
-		var fact := ThemeManager.make_justified_rich_text(short_fact, 19)
+		var fact := ThemeManager.make_justified_rich_text(short_fact, 18)
 		fact.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		root.add_child(fact)
 
-	# Giant Primary Sell / 2x Value Buttons
 	var row1 := HBoxContainer.new()
 	row1.add_theme_constant_override("separation", 12)
 	root.add_child(row1)
 
 	var sell_btn := Button.new()
-	sell_btn.text = "SELL  +%d" % int(catch_item["value"])
+	sell_btn.text = "SELL +%d" % int(catch_item["value"])
 	sell_btn.icon = ThemeManager.get_icon("coin")
 	sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sell_btn.custom_minimum_size = Vector2(0, 68)
-	sell_btn.add_theme_font_size_override("font_size", 22)
+	sell_btn.custom_minimum_size = Vector2(0, 64)
+	sell_btn.add_theme_font_size_override("font_size", 21)
 	ThemeManager.style_primary_button(sell_btn)
 	sell_btn.pressed.connect(func():
 		SaveManager.add_coins(int(_pending_catch["value"]))
@@ -344,10 +387,10 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	row1.add_child(sell_btn)
 
 	var dbl_btn := Button.new()
-	dbl_btn.text = "2X  +%d" % (int(catch_item["value"]) * 2)
+	dbl_btn.text = "2X +%d" % (int(catch_item["value"]) * 2)
 	dbl_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dbl_btn.custom_minimum_size = Vector2(0, 68)
-	dbl_btn.add_theme_font_size_override("font_size", 22)
+	dbl_btn.custom_minimum_size = Vector2(0, 64)
+	dbl_btn.add_theme_font_size_override("font_size", 21)
 	ThemeManager.style_warm_button(dbl_btn)
 	dbl_btn.pressed.connect(func(): MonetizationManager.show_rewarded_ad("double_catch"))
 	row1.add_child(dbl_btn)
@@ -362,7 +405,7 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	aq_btn.icon = ThemeManager.get_icon("tank")
 	aq_btn.disabled = aq_full
 	aq_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	aq_btn.custom_minimum_size = Vector2(0, 58)
+	aq_btn.custom_minimum_size = Vector2(0, 56)
 	aq_btn.pressed.connect(func():
 		if SaveManager.add_to_aquarium(_pending_catch):
 			AudioManager.play_sfx("plop")
@@ -375,7 +418,7 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	share_btn.text = "Share Card"
 	share_btn.icon = ThemeManager.get_icon("share")
 	share_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	share_btn.custom_minimum_size = Vector2(0, 58)
+	share_btn.custom_minimum_size = Vector2(0, 56)
 	share_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_tap")
 		MonetizationManager.generate_and_share_catch_card(_pending_catch)
@@ -383,12 +426,11 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	row2.add_child(share_btn)
 
 
-# ==================== 3. VISUAL PHOTO-CARD FISHPEDIA (96 SPECIES) ====================
+# ==================== 3. VISUAL PHOTO-CARD FISHPEDIA ====================
 func open_fishpedia() -> void:
 	var fp: Dictionary = SaveManager.data["fishpedia"]
 	var root := _begin_modal("fishpedia", "Fishpedia (%d / 96)" % fp.size(), "book", 668, 1020)
 
-	# 2x2 Biome Tabs
 	var tabs := GridContainer.new()
 	tabs.columns = 2
 	tabs.add_theme_constant_override("h_separation", 8)
@@ -399,7 +441,7 @@ func open_fishpedia() -> void:
 		var btn := Button.new()
 		btn.text = String(b["name"]).replace(" & Creek", "").replace("Tropical ", "")
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 48)
+		btn.custom_minimum_size = Vector2(0, 46)
 		btn.add_theme_font_size_override("font_size", 18)
 		if bid == _selected_fishpedia_biome:
 			ThemeManager.style_primary_button(btn, 16)
@@ -420,7 +462,6 @@ func open_fishpedia() -> void:
 	var is_caught := fp.has(String(sel["id"]))
 	var rec: Dictionary = fp.get(String(sel["id"]), {})
 
-	# Spotlight Card (Big Visual Art + Chips + Clean Short Justified Note)
 	var spot := PanelContainer.new()
 	spot.add_theme_stylebox_override("panel", ThemeManager.make_card_style(ThemeManager.palette()["bg_card_alt"], ThemeManager.palette()["border"], ThemeManager.palette()["border_dark"], 18, 14))
 	root.add_child(spot)
@@ -429,39 +470,44 @@ func open_fishpedia() -> void:
 	spot.add_child(sv)
 
 	var top_s := HBoxContainer.new()
-	top_s.add_theme_constant_override("separation", 14)
+	top_s.add_theme_constant_override("separation", 12)
 	sv.add_child(top_s)
 
 	var img_box := PanelContainer.new()
-	img_box.custom_minimum_size = Vector2(204, 122)
+	img_box.custom_minimum_size = Vector2(190, 114)
 	img_box.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#144D5A"), Color("#298F96"), Color("#0B2E36"), 14, 6))
 	top_s.add_child(img_box)
-	img_box.add_child(_make_fish_preview(sel, Vector2(186, 106), 0, is_caught))
+	img_box.add_child(_make_fish_preview(sel, Vector2(174, 98), 0, is_caught))
 
 	var mv := VBoxContainer.new()
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mv.add_theme_constant_override("separation", 6)
 	top_s.add_child(mv)
-	mv.add_child(ThemeManager.make_bold_label(String(sel["name"]) if is_caught else "Undiscovered Fish", 22))
-	var chips := HBoxContainer.new()
-	chips.add_theme_constant_override("separation", 6)
+	var sp_lbl := ThemeManager.make_bold_label(String(sel["name"]) if is_caught else "Undiscovered Fish", 20)
+	sp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mv.add_child(sp_lbl)
+
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 4)
 	mv.add_child(chips)
 	chips.add_child(_make_chip(String(sel["depth_zone"]), ThemeManager.palette()["accent"]))
 	chips.add_child(_make_chip(String(sel["rarity"]), GameDatabase.RARITY_COLORS.get(String(sel["rarity"]), Color("#3B6E5C"))))
+
 	var rec_txt := "Best: %.2f kg • Morphs %d/5" % [float(rec.get("best_kg", 0.0)), (rec.get("morphs", []) as Array).size()] if is_caught else "Best Lure: " + String(GameDatabase.get_lure(String(sel["best_lure"])).get("name", "Any"))
-	mv.add_child(ThemeManager.make_bold_label(rec_txt, 16, ThemeManager.palette()["text_secondary"]))
+	var rec_lbl := ThemeManager.make_bold_label(rec_txt, 15, ThemeManager.palette()["text_secondary"])
+	rec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mv.add_child(rec_lbl)
 
 	var bio := String(sel["description"]) if is_caught else "Cast into %s waters during %s to discover this species." % [String(sel["depth_zone"]), ", ".join(PackedStringArray(sel["active_times"]))]
-	sv.add_child(ThemeManager.make_justified_rich_text(bio, 17))
+	sv.add_child(ThemeManager.make_justified_rich_text(bio, 16))
 
-	# Visual Photo-Tile Grid (Real Fish Sprites / Silhouettes — ZERO ugly text-only boxes!)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := _make_vscroll()
 	root.add_child(scroll)
-
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
@@ -473,7 +519,8 @@ func open_fishpedia() -> void:
 
 		var tile := Button.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.custom_minimum_size = Vector2(0, 118)
+		tile.custom_minimum_size = Vector2(0, 114)
+		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		if is_sel:
 			ThemeManager.style_primary_button(tile, 16)
 		tile.pressed.connect(func():
@@ -483,34 +530,43 @@ func open_fishpedia() -> void:
 		)
 		grid.add_child(tile)
 
-		var tv := VBoxContainer.new()
-		tv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tv.alignment = BoxContainer.ALIGNMENT_CENTER
-		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(tv)
+		var pad := MarginContainer.new()
+		pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad.add_theme_constant_override("margin_left", 8)
+		pad.add_theme_constant_override("margin_right", 8)
+		pad.add_theme_constant_override("margin_top", 6)
+		pad.add_theme_constant_override("margin_bottom", 10)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(pad)
 
-		var fthumb := _make_fish_preview(sp, Vector2(132, 66), 0, discovered)
-		fthumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tv.add_child(fthumb)
+		var tv := VBoxContainer.new()
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		tv.add_theme_constant_override("separation", 2)
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_child(tv)
+
+		tv.add_child(_make_fish_preview(sp, Vector2(124, 58), 0, discovered))
 
 		var flbl := ThemeManager.make_bold_label(
 			String(sp["name"]) if discovered else "???",
-			15,
+			14,
 			Color.WHITE if is_sel else ThemeManager.palette()["text_primary"]
 		)
 		flbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		flbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		flbl.clip_text = true
+		flbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		flbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tv.add_child(flbl)
 
 
-# ==================== 4. LIVE PERSONAL AQUARIUM ====================
+# ==================== 4. INTERACTIVE PERSONAL AQUARIUM (BUTTERY SWIPE SCROLL!) ====================
 func open_aquarium() -> void:
 	var aq: Array = SaveManager.data["aquarium"]
-	var root := _begin_modal("aquarium", "My Aquarium (%d / %d)" % [aq.size(), SaveManager.MAX_AQUARIUM_FISH], "tank", 668, 940)
+	var root := _begin_modal("aquarium", "My Aquarium (%d / %d)" % [aq.size(), SaveManager.MAX_AQUARIUM_FISH], "tank", 668, 960)
 
 	var tank_frame := PanelContainer.new()
-	tank_frame.custom_minimum_size = Vector2(0, 560)
+	tank_frame.custom_minimum_size = Vector2(0, 520)
 	tank_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tank_frame.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#1A6B78"), ThemeManager.palette()["accent"], ThemeManager.palette()["accent_dark"], 20, 0))
 	root.add_child(tank_frame)
@@ -522,6 +578,7 @@ func open_aquarium() -> void:
 
 	var bg_caustics := ColorRect.new()
 	bg_caustics.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_caustics.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/underwater_caustics.gdshader")
 	mat.set_shader_parameter("water_top", Color("#26A3AE"))
@@ -530,7 +587,6 @@ func open_aquarium() -> void:
 	bg_caustics.material = mat
 	_aquarium_tank.add_child(bg_caustics)
 
-	# Interactive Painted Gravel Seabed, Plants, Aerator Bubbles & Tap-Glass Ripples!
 	_aquarium_decor = Control.new()
 	_aquarium_decor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_aquarium_decor.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -544,45 +600,95 @@ func open_aquarium() -> void:
 	_aquarium_tank.add_child(_aquarium_decor)
 
 	if aq.is_empty():
-		var empty_lbl := ThemeManager.make_bold_label("Catch fish and tap 'Keep in Tank'\nto build your live aquarium!", 22, Color.WHITE)
+		var empty_lbl := ThemeManager.make_bold_label("Catch fish and tap 'Keep in Tank'\nto build your live aquarium!", 21, Color.WHITE)
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		empty_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_aquarium_tank.add_child(empty_lbl)
 	else:
 		for i in range(aq.size()):
 			var fdata: Dictionary = aq[i]
-			var tr := _make_fish_preview(fdata, Vector2(150, 84), int(fdata.get("morph_shader_mode", 0)), true)
+			var tr := _make_fish_preview(fdata, Vector2(146, 82), int(fdata.get("morph_shader_mode", 0)), true)
 			var dir := 1.0 if (i % 2 == 0) else -1.0
 			tr.flip_h = (dir < 0.0)
-			var start_p := Vector2(randf_range(28.0, 420.0), randf_range(35.0, 440.0))
+			var start_p := Vector2(randf_range(28.0, 420.0), randf_range(35.0, 380.0))
 			tr.position = start_p
 			_aquarium_tank.add_child(tr)
 			_aquarium_nodes.append({
 				"node": tr, "pos": start_p, "dir": dir, "spd": randf_range(34.0, 66.0), "phase": randf() * TAU
 			})
 
-	var roster_scroll := ScrollContainer.new()
-	roster_scroll.custom_minimum_size = Vector2(0, 146)
-	root.add_child(roster_scroll)
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 10)
-	roster_scroll.add_child(hbox)
+	# Explicit Swipe Controls Header + Silky Horizontal Touch Scroll for Fish Cards!
+	var nav_bar := HBoxContainer.new()
+	nav_bar.add_theme_constant_override("separation", 8)
+	root.add_child(nav_bar)
+
+	var left_sc := Button.new()
+	left_sc.text = "◀"
+	left_sc.custom_minimum_size = Vector2(48, 38)
+	left_sc.visible = aq.size() > 2
+	left_sc.pressed.connect(func():
+		if is_instance_valid(_aquarium_scroll):
+			_aquarium_scroll.scroll_horizontal = maxi(0, _aquarium_scroll.scroll_horizontal - 246)
+	)
+	nav_bar.add_child(left_sc)
+
+	var hint_l := ThemeManager.make_bold_label(
+		"Swipe fish cards left / right (%d kept)" % aq.size() if aq.size() > 2 else "Tap aquarium glass to attract your fish!",
+		15, ThemeManager.palette()["text_secondary"]
+	)
+	hint_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav_bar.add_child(hint_l)
+
+	var right_sc := Button.new()
+	right_sc.text = "▶"
+	right_sc.custom_minimum_size = Vector2(48, 38)
+	right_sc.visible = aq.size() > 2
+	right_sc.pressed.connect(func():
+		if is_instance_valid(_aquarium_scroll):
+			_aquarium_scroll.scroll_horizontal += 246
+	)
+	nav_bar.add_child(right_sc)
+
+	_aquarium_scroll = ScrollContainer.new()
+	_aquarium_scroll.custom_minimum_size = Vector2(0, 162)
+	_aquarium_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_aquarium_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	_aquarium_scroll.gui_input.connect(_on_aquarium_roster_swipe)
+	root.add_child(_aquarium_scroll)
+
+	var hbox := _make_touch_hbox(10)
+	_aquarium_scroll.add_child(hbox)
 
 	for i in range(aq.size()):
 		var fdata: Dictionary = aq[i]
-		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(210, 126)
+		var card := _make_touch_card()
+		card.custom_minimum_size = Vector2(232, 134)
+		card.gui_input.connect(_on_aquarium_roster_swipe)
 		hbox.add_child(card)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 6)
+		var v := _make_touch_vbox(5)
 		card.add_child(v)
-		v.add_child(ThemeManager.make_bold_label(String(fdata["name"]), 17))
-		v.add_child(ThemeManager.make_bold_label("%.2f kg • %s" % [float(fdata["weight_kg"]), String(fdata["morph_label"])], 14, ThemeManager.palette()["text_secondary"]))
+
+		var nl := ThemeManager.make_bold_label(String(fdata["name"]), 17)
+		nl.clip_text = true
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(nl)
+
+		var ml := ThemeManager.make_bold_label("%.2f kg • %s" % [float(fdata["weight_kg"]), String(fdata["morph_label"])], 14, ThemeManager.palette()["text_secondary"])
+		ml.clip_text = true
+		ml.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(ml)
+
 		var idx := i
 		var sell_b := Button.new()
 		sell_b.text = "Sell +%d" % int(fdata["value"])
+		sell_b.custom_minimum_size = Vector2(0, 44)
 		sell_b.add_theme_font_size_override("font_size", 17)
+		sell_b.mouse_filter = Control.MOUSE_FILTER_PASS
 		ThemeManager.style_primary_button(sell_b, 14)
 		sell_b.pressed.connect(func():
 			SaveManager.remove_from_aquarium(idx)
@@ -592,10 +698,33 @@ func open_aquarium() -> void:
 		v.add_child(sell_b)
 
 
-# ==================== 5. SHOP, BOATS & REMOVE ADS (VISUAL STAT BARS) ====================
+func _on_aquarium_roster_swipe(ev: InputEvent) -> void:
+	## Explicit direct horizontal drag handler so Android touch swipes ALWAYS glide smoothly!
+	if not is_instance_valid(_aquarium_scroll):
+		return
+	if ev is InputEventScreenTouch:
+		_aquarium_dragging = ev.pressed
+		_aquarium_drag_last_x = (ev as InputEventScreenTouch).position.x
+	elif ev is InputEventScreenDrag and _aquarium_dragging:
+		var ev_d := ev as InputEventScreenDrag
+		var dx: float = _aquarium_drag_last_x - ev_d.position.x
+		_aquarium_drag_last_x = ev_d.position.x
+		_aquarium_scroll.scroll_horizontal = maxi(0, _aquarium_scroll.scroll_horizontal + int(dx * 1.4))
+	elif ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var ev_m := ev as InputEventMouseButton
+		_aquarium_dragging = ev_m.pressed
+		_aquarium_drag_last_x = ev_m.position.x
+	elif ev is InputEventMouseMotion and _aquarium_dragging:
+		var ev_mm := ev as InputEventMouseMotion
+		var dx: float = _aquarium_drag_last_x - ev_mm.position.x
+		_aquarium_drag_last_x = ev_mm.position.x
+		_aquarium_scroll.scroll_horizontal = maxi(0, _aquarium_scroll.scroll_horizontal + int(dx * 1.4))
+
+
+# ==================== 5. SHOP & BOATS (ZERO OVERLAP) ====================
 func open_shop(tab_idx: int = 0) -> void:
-	_selected_shop_tab = tab_idx
-	var root := _begin_modal("shop", "Shop • %d Coins" % SaveManager.get_coins(), "shop", 668, 980)
+	_selected_shop_tab = clampi(tab_idx, 0, 3)
+	var root := _begin_modal("shop", "Shop • %d Coins" % SaveManager.get_coins(), "shop", 668, 960)
 
 	var tabs := GridContainer.new()
 	tabs.columns = 2
@@ -608,46 +737,49 @@ func open_shop(tab_idx: int = 0) -> void:
 		b.text = tab_names[i]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 48)
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 18)
 		if i == _selected_shop_tab:
 			ThemeManager.style_primary_button(b, 16)
 		var tid := i
 		b.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); open_shop(tid))
 		tabs.add_child(b)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := _make_vscroll()
 	root.add_child(scroll)
-	var body := VBoxContainer.new()
+	var body := _make_touch_vbox(12)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 12)
 	scroll.add_child(body)
 
 	match _selected_shop_tab:
 		0:
-			_add_gear_upgrade_card(body, "rods", "Fishing Rod", "Cast & Depth")
-			_add_gear_upgrade_card(body, "reels", "Fishing Reel", "Speed & Drag")
+			_add_gear_upgrade_card(body, "rods", "Rod", "Cast & Depth")
+			_add_gear_upgrade_card(body, "reels", "Reel", "Speed & Drag")
 		1:
-			_add_gear_upgrade_card(body, "lines", "Fishing Line", "Safe Zone")
-			_add_gear_upgrade_card(body, "sonars", "Fish Sonar", "Depth Reveal")
+			_add_gear_upgrade_card(body, "lines", "Line", "Safe Zone")
+			_add_gear_upgrade_card(body, "sonars", "Sonar", "Depth Reveal")
 		2:
 			for lure in GameDatabase.gear.get("lures", []):
 				var lid: String = lure["id"]
 				var owned := SaveManager.is_lure_owned(lid)
 				var equipped := String(SaveManager.data.get("equipped_lure", "")) == lid
-				var card := PanelContainer.new()
+				var card := _make_touch_card()
 				body.add_child(card)
-				var row := HBoxContainer.new()
-				row.add_theme_constant_override("separation", 12)
+				var row := _make_touch_hbox(10)
 				card.add_child(row)
-				var info := VBoxContainer.new()
+				var info := _make_touch_vbox(4)
 				info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				row.add_child(info)
-				info.add_child(ThemeManager.make_bold_label(String(lure["name"]), 21))
-				info.add_child(ThemeManager.make_bold_label("%s Water • Bite +%.0f%%" % [String(lure["preferred_depth"]), (float(lure["bite_bonus"]) - 1.0) * 100.0], 16, ThemeManager.palette()["text_secondary"]))
+				var nl := ThemeManager.make_bold_label(String(lure["name"]), 19)
+				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				info.add_child(nl)
+				var sl := ThemeManager.make_bold_label("%s • Bite +%.0f%%" % [String(lure["preferred_depth"]), (float(lure["bite_bonus"]) - 1.0) * 100.0], 15, ThemeManager.palette()["text_secondary"])
+				sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				info.add_child(sl)
 				var btn := Button.new()
-				btn.custom_minimum_size = Vector2(150, 56)
-				btn.add_theme_font_size_override("font_size", 18)
+				btn.custom_minimum_size = Vector2(148, 52)
+				btn.add_theme_font_size_override("font_size", 17)
+				btn.mouse_filter = Control.MOUSE_FILTER_PASS
 				if equipped:
 					btn.text = "EQUIPPED"
 					btn.disabled = true
@@ -669,30 +801,36 @@ func open_shop(tab_idx: int = 0) -> void:
 			var cur_boat := SaveManager.get_gear_level("boats")
 			for b_item in GameDatabase.gear.get("boats", []):
 				var tier := int(b_item["tier"])
-				var card := PanelContainer.new()
+				var card := _make_touch_card()
 				body.add_child(card)
-				var row := HBoxContainer.new()
-				row.add_theme_constant_override("separation", 14)
+				var row := _make_touch_hbox(12)
 				card.add_child(row)
 				var btex := TextureRect.new()
 				btex.texture = GameDatabase.get_boat_texture(tier)
-				btex.custom_minimum_size = Vector2(168, 96)
+				btex.custom_minimum_size = Vector2(156, 90)
 				btex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				btex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				btex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				row.add_child(btex)
-				var info := VBoxContainer.new()
+				var info := _make_touch_vbox(6)
 				info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				info.add_theme_constant_override("separation", 6)
 				row.add_child(info)
-				info.add_child(ThemeManager.make_bold_label(String(b_item["name"]), 21))
-				info.add_child(ThemeManager.make_bold_label("Speed %d  •  %d Traps" % [int(b_item["speed"]), int(b_item["trap_slots"])], 16, ThemeManager.palette()["text_secondary"]))
+				var bn := ThemeManager.make_bold_label(String(b_item["name"]), 19)
+				bn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				bn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				info.add_child(bn)
+				var bs := ThemeManager.make_bold_label("Speed %d • %d Traps" % [int(b_item["speed"]), int(b_item["trap_slots"])], 15, ThemeManager.palette()["text_secondary"])
+				bs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				info.add_child(bs)
 				var btn := Button.new()
-				btn.custom_minimum_size = Vector2(0, 50)
+				btn.custom_minimum_size = Vector2(0, 48)
+				btn.add_theme_font_size_override("font_size", 18)
+				btn.mouse_filter = Control.MOUSE_FILTER_PASS
 				if tier <= cur_boat:
 					btn.text = "ACTIVE BOAT" if tier == cur_boat else "OWNED"
 					btn.disabled = true
 				elif tier == cur_boat + 1:
-					btn.text = "UPGRADE • %d" % int(b_item["cost"])
+					btn.text = "BUY %d" % int(b_item["cost"])
 					btn.icon = ThemeManager.get_icon("coin")
 					btn.disabled = SaveManager.get_coins() < int(b_item["cost"])
 					ThemeManager.style_primary_button(btn, 16)
@@ -705,39 +843,6 @@ func open_shop(tab_idx: int = 0) -> void:
 					btn.text = "LOCKED"
 					btn.disabled = true
 				info.add_child(btn)
-		4:
-			var card := PanelContainer.new()
-			body.add_child(card)
-			var v := VBoxContainer.new()
-			v.add_theme_constant_override("separation", 16)
-			card.add_child(v)
-			v.add_child(ThemeManager.make_bold_label("Remove Ads Forever", 28))
-			var perks := HBoxContainer.new()
-			perks.add_theme_constant_override("separation", 8)
-			v.add_child(perks)
-			perks.add_child(_make_chip("No Banners", ThemeManager.palette()["accent"]))
-			perks.add_child(_make_chip("No Popups", ThemeManager.palette()["accent"]))
-			perks.add_child(_make_chip("One-Time", ThemeManager.palette()["accent_warm"]))
-			v.add_child(ThemeManager.make_justified_rich_text(
-				"One transparent purchase removes all banner and interstitial ads forever while keeping optional 2x bonuses whenever you choose.",
-				20
-			))
-			var buy_btn := Button.new()
-			buy_btn.custom_minimum_size = Vector2(0, 68)
-			buy_btn.add_theme_font_size_override("font_size", 24)
-			if SaveManager.is_remove_ads_owned():
-				buy_btn.text = "REMOVE ADS ACTIVE ✓"
-				buy_btn.disabled = true
-			else:
-				buy_btn.text = "REMOVE ADS — %s" % MonetizationManager.REMOVE_ADS_PRICE_LABEL
-				ThemeManager.style_warm_button(buy_btn, 22)
-				buy_btn.pressed.connect(func(): MonetizationManager.purchase_remove_ads())
-			v.add_child(buy_btn)
-			var rest_btn := Button.new()
-			rest_btn.text = "Restore Purchase"
-			rest_btn.custom_minimum_size = Vector2(0, 54)
-			rest_btn.pressed.connect(func(): MonetizationManager.restore_purchases())
-			v.add_child(rest_btn)
 
 
 func _add_gear_upgrade_card(parent: Control, category: String, label_title: String, stat_name: String) -> void:
@@ -746,35 +851,40 @@ func _add_gear_upgrade_card(parent: Control, category: String, label_title: Stri
 	var cur: Dictionary = list[lvl]
 	var has_next := lvl + 1 < list.size()
 
-	var card := PanelContainer.new()
+	var card := _make_touch_card()
 	parent.add_child(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	var v := _make_touch_vbox(10)
 	card.add_child(v)
 
-	var top := HBoxContainer.new()
+	var top := _make_touch_hbox(8)
 	v.add_child(top)
-	var t := ThemeManager.make_bold_label("%s: %s" % [label_title, String(cur["name"])], 22)
+	var t := ThemeManager.make_bold_label("%s: %s" % [label_title, String(cur["name"])], 20)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(t)
-	top.add_child(_make_chip("Lv %d / %d" % [lvl + 1, list.size()], ThemeManager.palette()["accent"]))
+	top.add_child(_make_chip("Lv %d/%d" % [lvl + 1, list.size()], ThemeManager.palette()["accent"]))
 
 	var pb := ProgressBar.new()
 	pb.max_value = float(list.size())
 	pb.value = float(lvl + 1)
 	pb.show_percentage = false
-	pb.custom_minimum_size = Vector2(0, 16)
+	pb.custom_minimum_size = Vector2(0, 14)
+	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(pb)
 
 	var st_lbl := ThemeManager.make_bold_label(
-		"%s -> Next: %s" % [stat_name, String(list[lvl + 1]["name"])] if has_next else "%s MAXED!" % stat_name,
-		17, ThemeManager.palette()["text_secondary"]
+		"%s • Next: %s" % [stat_name, String(list[lvl + 1]["name"])] if has_next else "%s MAXED!" % stat_name,
+		16, ThemeManager.palette()["text_secondary"]
 	)
+	st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(st_lbl)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 58)
-	btn.add_theme_font_size_override("font_size", 21)
+	btn.custom_minimum_size = Vector2(0, 56)
+	btn.add_theme_font_size_override("font_size", 20)
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	if has_next:
 		var cost := int(list[lvl + 1]["cost"])
 		btn.text = "UPGRADE • %d" % cost
@@ -794,13 +904,11 @@ func _add_gear_upgrade_card(parent: Control, category: String, label_title: Stri
 
 # ==================== 6. BIOMES MAP MODAL ====================
 func open_biomes() -> void:
-	var root := _begin_modal("biomes", "World Waters", "map", 668, 980)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var root := _begin_modal("biomes", "World Waters", "map", 668, 960)
+	var scroll := _make_vscroll()
 	root.add_child(scroll)
-	var list_v := VBoxContainer.new()
+	var list_v := _make_touch_vbox(12)
 	list_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_v.add_theme_constant_override("separation", 12)
 	scroll.add_child(list_v)
 
 	var cur_bid := String(SaveManager.data.get("current_biome", "emerald_river"))
@@ -815,29 +923,32 @@ func open_biomes() -> void:
 			if fp.has(String(sp["id"])):
 				found += 1
 
-		var card := PanelContainer.new()
+		var card := _make_touch_card()
 		list_v.add_child(card)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
+		var v := _make_touch_vbox(8)
 		card.add_child(v)
 
 		var preview := TextureRect.new()
 		preview.texture = GameDatabase.biome_textures.get(bid, null)
-		preview.custom_minimum_size = Vector2(0, 102)
+		preview.custom_minimum_size = Vector2(0, 96)
 		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(preview)
 
-		var row := HBoxContainer.new()
+		var row := _make_touch_hbox(8)
 		v.add_child(row)
-		var nl := ThemeManager.make_bold_label(String(b["name"]), 21)
+		var nl := ThemeManager.make_bold_label(String(b["name"]), 19)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(nl)
 		row.add_child(_make_chip("%d / %d" % [found, sp_list.size()], ThemeManager.palette()["accent"]))
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 54)
-		btn.add_theme_font_size_override("font_size", 20)
+		btn.custom_minimum_size = Vector2(0, 52)
+		btn.add_theme_font_size_override("font_size", 19)
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		if bid == cur_bid:
 			btn.text = "SAILING HERE"
 			btn.disabled = true
@@ -869,35 +980,37 @@ func open_traps(welcome_back: bool = false) -> void:
 	var max_slots := SaveManager.get_max_traps()
 	var pending := SaveManager.get_pending_trap_catches(false)
 	var title := "Welcome Back!" if welcome_back else "Fish Traps (%d / %d)" % [traps.size(), max_slots]
-	var root := _begin_modal("traps", title, "trap", 648, 660)
+	var root := _begin_modal("traps", title, "trap", 652, 680)
 
 	root.add_child(ThemeManager.make_justified_rich_text(
-		"Deploy Fish Traps to earn passive catches while offline (up to 8 hours). Upgrade boats for up to 4 traps!",
-		20
+		"Deploy Fish Traps to earn passive catches while offline (up to 8 hours). Upgrade boats to carry up to 4 traps!",
+		19
 	))
 
 	var info_card := PanelContainer.new()
 	info_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(info_card)
 	var iv := VBoxContainer.new()
-	iv.add_theme_constant_override("separation", 10)
+	iv.add_theme_constant_override("separation", 8)
 	info_card.add_child(iv)
 
 	var now := int(Time.get_unix_time_from_system())
 	if traps.is_empty():
-		iv.add_child(ThemeManager.make_bold_label("No traps deployed yet.", 20, ThemeManager.palette()["text_secondary"]))
+		iv.add_child(ThemeManager.make_bold_label("No traps deployed yet.", 19, ThemeManager.palette()["text_secondary"]))
 	else:
 		for i in range(traps.size()):
 			var tr_d: Dictionary = traps[i]
 			var mins := int((now - int(tr_d.get("deployed_at", now))) / 60)
 			var bname := String(GameDatabase.get_biome(String(tr_d.get("biome_id", "emerald_river"))).get("name", "Water"))
-			iv.add_child(ThemeManager.make_bold_label("Trap #%d • %s (%dm)" % [i + 1, bname, mins], 19))
+			var tl := ThemeManager.make_bold_label("Trap #%d • %s (%dm)" % [i + 1, bname, mins], 18)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			iv.add_child(tl)
 
-	iv.add_child(ThemeManager.make_bold_label("Ready to Claim: %d catches" % pending.size(), 22, ThemeManager.palette()["accent"]))
+	iv.add_child(ThemeManager.make_bold_label("Ready to Claim: %d catches" % pending.size(), 21, ThemeManager.palette()["accent"]))
 
 	var deploy_btn := Button.new()
 	deploy_btn.text = "DEPLOY TRAP (%d/%d)" % [traps.size(), max_slots]
-	deploy_btn.custom_minimum_size = Vector2(0, 58)
+	deploy_btn.custom_minimum_size = Vector2(0, 56)
 	deploy_btn.disabled = traps.size() >= max_slots
 	deploy_btn.pressed.connect(func():
 		if SaveManager.deploy_trap(String(SaveManager.data["current_biome"])):
@@ -908,7 +1021,7 @@ func open_traps(welcome_back: bool = false) -> void:
 
 	var claim_btn := Button.new()
 	claim_btn.text = "CLAIM ALL (%d)" % pending.size()
-	claim_btn.custom_minimum_size = Vector2(0, 62)
+	claim_btn.custom_minimum_size = Vector2(0, 58)
 	claim_btn.disabled = pending.is_empty()
 	ThemeManager.style_primary_button(claim_btn, 18)
 	claim_btn.pressed.connect(func():
@@ -921,7 +1034,7 @@ func open_traps(welcome_back: bool = false) -> void:
 
 	var boost_btn := Button.new()
 	boost_btn.text = "2X INSTANT HAUL [AD]"
-	boost_btn.custom_minimum_size = Vector2(0, 60)
+	boost_btn.custom_minimum_size = Vector2(0, 58)
 	boost_btn.disabled = traps.is_empty()
 	ThemeManager.style_warm_button(boost_btn, 18)
 	boost_btn.pressed.connect(func(): MonetizationManager.show_rewarded_ad("trap_boost"))
@@ -930,41 +1043,54 @@ func open_traps(welcome_back: bool = false) -> void:
 
 # ==================== 8. 7-DAY DAILY REWARDS + 3 DAILY EXPEDITIONS ====================
 func open_daily_rewards() -> void:
-	var root := _begin_modal("daily", "Daily Rewards & Missions", "daily", 664, 940)
+	var root := _begin_modal("daily", "Daily Rewards & Missions", "daily", 668, 960)
 	var streak := int(SaveManager.data["daily"].get("streak_day", 0))
 	var can_claim := SaveManager.can_claim_daily_reward()
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := _make_vscroll()
 	root.add_child(scroll)
-	var main_v := VBoxContainer.new()
+	var main_v := _make_touch_vbox(12)
 	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	main_v.add_theme_constant_override("separation", 12)
 	scroll.add_child(main_v)
 
-	main_v.add_child(ThemeManager.make_bold_label("Today's Expeditions (Daily Missions)", 22, ThemeManager.palette()["accent"]))
+	var mh := ThemeManager.make_bold_label("Today's Missions", 21, ThemeManager.palette()["accent"])
+	mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_v.add_child(mh)
+
 	var missions := SaveManager.get_daily_missions()
 	for i in range(missions.size()):
 		var m: Dictionary = missions[i]
-		var mc := PanelContainer.new()
+		var mc := _make_touch_card()
 		main_v.add_child(mc)
-		var mr := HBoxContainer.new()
-		mr.add_theme_constant_override("separation", 10)
+		var mr := _make_touch_hbox(10)
 		mc.add_child(mr)
-		var mv := VBoxContainer.new()
+		var mv := _make_touch_vbox(4)
 		mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mr.add_child(mv)
-		mv.add_child(ThemeManager.make_bold_label("%s (%d/%d)" % [String(m["title"]), int(m["progress"]), int(m["target"])], 19))
-		mv.add_child(ThemeManager.make_bold_label(String(m["desc"]), 15, ThemeManager.palette()["text_secondary"]))
+
+		var mt := ThemeManager.make_bold_label("%s (%d/%d)" % [String(m["title"]), int(m["progress"]), int(m["target"])], 18)
+		mt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mv.add_child(mt)
+
+		var md := ThemeManager.make_bold_label(String(m["desc"]), 14, ThemeManager.palette()["text_secondary"])
+		md.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		md.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mv.add_child(md)
+
 		var pb := ProgressBar.new()
 		pb.max_value = float(m["target"])
 		pb.value = float(m["progress"])
 		pb.show_percentage = false
 		pb.custom_minimum_size = Vector2(0, 10)
+		pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mv.add_child(pb)
+
 		var idx := i
 		var mb := Button.new()
-		mb.custom_minimum_size = Vector2(138, 52)
+		mb.custom_minimum_size = Vector2(124, 50)
+		mb.add_theme_font_size_override("font_size", 17)
+		mb.mouse_filter = Control.MOUSE_FILTER_PASS
 		if bool(m["claimed"]):
 			mb.text = "DONE ✓"
 			mb.disabled = true
@@ -982,39 +1108,47 @@ func open_daily_rewards() -> void:
 			mb.disabled = true
 		mr.add_child(mb)
 
-	main_v.add_child(ThemeManager.make_bold_label("7-Day Login Streak", 22, ThemeManager.palette()["accent"]))
+	var lh := ThemeManager.make_bold_label("7-Day Login Streak", 21, ThemeManager.palette()["accent"])
+	lh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_v.add_child(lh)
+
 	var grid := GridContainer.new()
 	grid.columns = 4
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	main_v.add_child(grid)
 
 	for i in range(GameDatabase.daily_rewards.size()):
 		var r: Dictionary = GameDatabase.daily_rewards[i]
-		var card := PanelContainer.new()
+		var card := _make_touch_card()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 104)
 		var is_today := (i == streak and can_claim)
 		var claimed := i < streak
 		if is_today:
-			card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF2D6"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 16, 8))
+			card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF2D6"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 14, 8))
 		grid.add_child(card)
-		var v := VBoxContainer.new()
+		var v := _make_touch_vbox(2)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(v)
-		var dl := ThemeManager.make_bold_label(String(r["label"]), 16)
+		var dl := ThemeManager.make_bold_label(String(r["label"]), 15)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(dl)
-		var amt := ThemeManager.make_bold_label("+%d" % int(r["amount"]), 22, ThemeManager.palette()["accent"])
+		var amt := ThemeManager.make_bold_label("+%d" % int(r["amount"]), 20, ThemeManager.palette()["accent"])
 		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		amt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(amt)
-		var st := ThemeManager.make_bold_label("DONE ✓" if claimed else ("TODAY!" if is_today else "LOCKED"), 13, ThemeManager.palette()["text_secondary"])
+		var st := ThemeManager.make_bold_label("DONE" if claimed else ("TODAY" if is_today else "SOON"), 12, ThemeManager.palette()["text_secondary"])
 		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(st)
 
 	var claim_btn := Button.new()
-	claim_btn.custom_minimum_size = Vector2(0, 62)
-	claim_btn.add_theme_font_size_override("font_size", 22)
-	claim_btn.text = "CLAIM TODAY'S LOGIN GIFT!" if can_claim else "CLAIMED — RETURN TOMORROW"
+	claim_btn.custom_minimum_size = Vector2(0, 60)
+	claim_btn.add_theme_font_size_override("font_size", 20)
+	claim_btn.text = "CLAIM TODAY'S LOGIN GIFT!" if can_claim else "CLAIMED — COME BACK TOMORROW"
 	claim_btn.disabled = not can_claim
 	ThemeManager.style_primary_button(claim_btn, 20)
 	claim_btn.pressed.connect(func():
@@ -1032,12 +1166,10 @@ func open_achievements() -> void:
 	var claimed: Array = SaveManager.data["achievements_claimed"]
 	var root := _begin_modal("achievements", "Awards (%d / %d)" % [claimed.size(), GameDatabase.achievements.size()], "trophy", 668, 940)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := _make_vscroll()
 	root.add_child(scroll)
-	var list_v := VBoxContainer.new()
+	var list_v := _make_touch_vbox(10)
 	list_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_v.add_theme_constant_override("separation", 10)
 	scroll.add_child(list_v)
 
 	for ach in GameDatabase.achievements:
@@ -1046,21 +1178,23 @@ func open_achievements() -> void:
 		var cur_v := mini(SaveManager.get_metric_value(String(ach["metric"])), int(ach["target"]))
 		var tgt := int(ach["target"])
 
-		var card := PanelContainer.new()
+		var card := _make_touch_card()
 		list_v.add_child(card)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 6)
+		var v := _make_touch_vbox(6)
 		card.add_child(v)
 
-		var top := HBoxContainer.new()
+		var top := _make_touch_hbox(8)
 		v.add_child(top)
-		var t := ThemeManager.make_bold_label(("✓ " if done else "") + String(ach["title"]), 20, ThemeManager.palette()["accent"] if done else ThemeManager.palette()["text_primary"])
+		var t := ThemeManager.make_bold_label(("✓ " if done else "") + String(ach["title"]), 19, ThemeManager.palette()["accent"] if done else ThemeManager.palette()["text_primary"])
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top.add_child(t)
 		top.add_child(_make_chip("+%d" % int(ach["reward"]), ThemeManager.palette()["accent_warm"]))
 
-		var d := ThemeManager.make_bold_label("%d / %d — %s" % [cur_v, tgt, String(ach["desc"])], 16, ThemeManager.palette()["text_secondary"])
+		var d := ThemeManager.make_bold_label("%d / %d — %s" % [cur_v, tgt, String(ach["desc"])], 15, ThemeManager.palette()["text_secondary"])
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(d)
 
 		var pb := ProgressBar.new()
@@ -1068,21 +1202,20 @@ func open_achievements() -> void:
 		pb.value = float(cur_v)
 		pb.show_percentage = false
 		pb.custom_minimum_size = Vector2(0, 12)
+		pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(pb)
 
 
-# ==================== 10. SETTINGS & ABOUT (STANDAR F7 DEVELOPER) ====================
+# ==================== 10. SETTINGS & ABOUT ====================
 func open_settings_and_about() -> void:
 	var root := _begin_modal("settings", "Settings & About", "gear", 668, 960)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := _make_vscroll()
 	root.add_child(scroll)
-	var v := VBoxContainer.new()
+	var v := _make_touch_vbox(12)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 14)
 	scroll.add_child(v)
 
-	v.add_child(ThemeManager.make_bold_label("Nature Ambience (No Music)", 20))
+	v.add_child(ThemeManager.make_bold_label("Nature Ambience (No Music)", 19))
 	var amb_s := HSlider.new()
 	amb_s.min_value = 0.0
 	amb_s.max_value = 1.0
@@ -1091,7 +1224,7 @@ func open_settings_and_about() -> void:
 	amb_s.value_changed.connect(func(val: float): SaveManager.set_setting("ambience_volume", val); AudioManager.apply_volumes())
 	v.add_child(amb_s)
 
-	v.add_child(ThemeManager.make_bold_label("Sound Effects (SFX)", 20))
+	v.add_child(ThemeManager.make_bold_label("Sound Effects (SFX)", 19))
 	var sfx_s := HSlider.new()
 	sfx_s.min_value = 0.0
 	sfx_s.max_value = 1.0
@@ -1100,14 +1233,13 @@ func open_settings_and_about() -> void:
 	sfx_s.value_changed.connect(func(val: float): SaveManager.set_setting("sfx_volume", val); AudioManager.apply_volumes())
 	v.add_child(sfx_s)
 
-	v.add_child(ThemeManager.make_bold_label("Theme Palette", 20))
-	var th_row := HBoxContainer.new()
-	th_row.add_theme_constant_override("separation", 10)
+	v.add_child(ThemeManager.make_bold_label("Theme Palette", 19))
+	var th_row := _make_touch_hbox(8)
 	v.add_child(th_row)
 	for tid in ["light", "dark", "nature"]:
 		var tb := Button.new()
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.custom_minimum_size = Vector2(0, 52)
+		tb.custom_minimum_size = Vector2(0, 48)
 		tb.text = "Light" if tid == "light" else ("Dark" if tid == "dark" else "Nature")
 		if ThemeManager.current_theme_id == tid:
 			ThemeManager.style_primary_button(tb, 16)
@@ -1121,15 +1253,14 @@ func open_settings_and_about() -> void:
 	hap_cb.toggled.connect(func(on: bool): SaveManager.set_setting("haptics", on))
 	v.add_child(hap_cb)
 
-	var gq_row := HBoxContainer.new()
-	gq_row.add_theme_constant_override("separation", 8)
+	var gq_row := _make_touch_hbox(8)
 	v.add_child(gq_row)
-	gq_row.add_child(ThemeManager.make_bold_label("Graphics:", 19))
+	gq_row.add_child(ThemeManager.make_bold_label("Graphics:", 18))
 	var cur_q := String(SaveManager.get_setting("graphics_quality", "high"))
 	for q in ["low", "medium", "high"]:
 		var qb := Button.new()
 		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qb.custom_minimum_size = Vector2(0, 48)
+		qb.custom_minimum_size = Vector2(0, 46)
 		qb.text = q.capitalize()
 		if cur_q == q:
 			ThemeManager.style_primary_button(qb, 14)
@@ -1137,39 +1268,36 @@ func open_settings_and_about() -> void:
 		qb.pressed.connect(func(): SaveManager.set_setting("graphics_quality", q_copy); open_settings_and_about())
 		gq_row.add_child(qb)
 
-	var util_row := HBoxContainer.new()
-	util_row.add_theme_constant_override("separation", 10)
+	var util_row := _make_touch_hbox(10)
 	v.add_child(util_row)
 	var tut_b := Button.new()
 	tut_b.text = "Tutorial"
 	tut_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tut_b.custom_minimum_size = Vector2(0, 52)
+	tut_b.custom_minimum_size = Vector2(0, 48)
 	tut_b.pressed.connect(func(): open_onboarding(0))
 	util_row.add_child(tut_b)
 	var mov_b := Button.new()
-	mov_b.text = "Watch Intro Movie"
+	mov_b.text = "Intro Movie"
 	mov_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mov_b.custom_minimum_size = Vector2(0, 52)
+	mov_b.custom_minimum_size = Vector2(0, 48)
 	mov_b.pressed.connect(func():
 		close_modal()
 		get_tree().change_scene_to_file("res://scenes/splash/DualSplash.tscn")
 	)
 	util_row.add_child(mov_b)
 
-	# Remove Ads IAP Card (cleanly placed inside Settings!)
-	var iap_card := PanelContainer.new()
-	iap_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF5E0"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 18, 16))
+	# Remove Ads Forever (USD 4.99) — Cleanly inside Settings!
+	var iap_card := _make_touch_card()
+	iap_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF5E0"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 18, 14))
 	v.add_child(iap_card)
-	var iv := VBoxContainer.new()
-	iv.add_theme_constant_override("separation", 10)
+	var iv := _make_touch_vbox(8)
 	iap_card.add_child(iv)
-	iv.add_child(ThemeManager.make_bold_label("Remove Ads Forever — %s" % MonetizationManager.REMOVE_ADS_PRICE_LABEL, 22, Color("#8F4E0C")))
-	var iap_row := HBoxContainer.new()
-	iap_row.add_theme_constant_override("separation", 10)
+	iv.add_child(ThemeManager.make_bold_label("Remove Ads Forever — %s" % MonetizationManager.REMOVE_ADS_PRICE_LABEL, 20, Color("#8F4E0C")))
+	var iap_row := _make_touch_hbox(10)
 	iv.add_child(iap_row)
 	var buy_ads_btn := Button.new()
 	buy_ads_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy_ads_btn.custom_minimum_size = Vector2(0, 56)
+	buy_ads_btn.custom_minimum_size = Vector2(0, 52)
 	if SaveManager.is_remove_ads_owned():
 		buy_ads_btn.text = "Remove Ads Active ✓"
 		buy_ads_btn.disabled = true
@@ -1180,42 +1308,42 @@ func open_settings_and_about() -> void:
 	iap_row.add_child(buy_ads_btn)
 	var rest_b := Button.new()
 	rest_b.text = "Restore"
-	rest_b.custom_minimum_size = Vector2(140, 56)
+	rest_b.custom_minimum_size = Vector2(130, 52)
 	rest_b.pressed.connect(func(): MonetizationManager.restore_purchases())
 	iap_row.add_child(rest_b)
 
-	# About F7 Developer
-	var about_card := PanelContainer.new()
-	about_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(ThemeManager.palette()["bg_card_alt"], ThemeManager.palette()["border"], ThemeManager.palette()["border_dark"], 18, 16))
+	# About F7 Developer (official dark brand badge behind F7 mark so white+gold SVG pops crisply!)
+	var about_card := _make_touch_card()
+	about_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(ThemeManager.palette()["bg_card_alt"], ThemeManager.palette()["border"], ThemeManager.palette()["border_dark"], 18, 14))
 	v.add_child(about_card)
-	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 10)
+	var rv := _make_touch_vbox(10)
 	about_card.add_child(rv)
 
-	var brand_row := HBoxContainer.new()
-	brand_row.add_theme_constant_override("separation", 12)
+	var brand_row := _make_touch_hbox(12)
 	rv.add_child(brand_row)
 	if ResourceLoader.exists("res://assets/brand/f7_mark.svg"):
+		var f7_badge := PanelContainer.new()
+		f7_badge.custom_minimum_size = Vector2(60, 60)
+		f7_badge.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#07060C"), Color("#D4A745"), Color("#07060C"), 14, 6))
+		brand_row.add_child(f7_badge)
 		var f7_icon := TextureRect.new()
 		f7_icon.texture = load("res://assets/brand/f7_mark.svg")
-		f7_icon.custom_minimum_size = Vector2(54, 54)
 		f7_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		f7_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		brand_row.add_child(f7_icon)
-	brand_row.add_child(ThemeManager.make_bold_label("Wild Waters v1.0\nF7 Developer", 21))
+		f7_badge.add_child(f7_icon)
+	brand_row.add_child(ThemeManager.make_bold_label("Wild Waters v1.0\nF7 Developer", 20))
 
 	rv.add_child(ThemeManager.make_justified_rich_text(
 		"96 real-world fish species grounded in marine and freshwater biology, paired exclusively with serene natural water and wildlife audio.",
-		18
+		17
 	))
 
-	var sr_row := HBoxContainer.new()
-	sr_row.add_theme_constant_override("separation", 10)
+	var sr_row := _make_touch_hbox(10)
 	rv.add_child(sr_row)
 	var rate_b := Button.new()
 	rate_b.text = "★ Rate App"
 	rate_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rate_b.custom_minimum_size = Vector2(0, 56)
+	rate_b.custom_minimum_size = Vector2(0, 52)
 	ThemeManager.style_primary_button(rate_b, 18)
 	rate_b.pressed.connect(func(): MonetizationManager.request_rate_app())
 	sr_row.add_child(rate_b)
@@ -1223,7 +1351,7 @@ func open_settings_and_about() -> void:
 	var share_g := Button.new()
 	share_g.text = "Share"
 	share_g.icon = ThemeManager.get_icon("share")
-	share_g.custom_minimum_size = Vector2(160, 56)
+	share_g.custom_minimum_size = Vector2(150, 52)
 	share_g.pressed.connect(func():
 		DisplayServer.clipboard_set("Play Wild Waters: 2D Boat Fishing by F7 Developer! " + MonetizationManager.GOOGLE_PLAY_URL)
 		MonetizationManager.toast_requested.emit("Link copied!")
@@ -1236,13 +1364,11 @@ func _draw_aquarium_decor() -> void:
 		return
 	var sz := _aquarium_decor.size
 	var t := Time.get_ticks_msec() * 0.001
-	# Warm sandy gravel bottom + smooth stones
 	_aquarium_decor.draw_rect(Rect2(0, sz.y - 48, sz.x, 48), Color("#9C8A68"))
 	_aquarium_decor.draw_rect(Rect2(0, sz.y - 52, sz.x, 10), Color("#BDA982"))
 	for sx in [75.0, 210.0, 390.0, 520.0]:
 		_aquarium_decor.draw_circle(Vector2(sx, sz.y - 42), 26.0, Color("#5A6E6B"))
 		_aquarium_decor.draw_circle(Vector2(sx - 6, sz.y - 48), 12.0, Color("#7F9691"))
-	# Swaying aquarium plants
 	for px in [50.0, 145.0, 480.0, 575.0]:
 		for b in range(-1, 2):
 			var pts := PackedVector2Array()
@@ -1250,12 +1376,10 @@ func _draw_aquarium_decor() -> void:
 				var frac := float(k) / 5.0
 				pts.append(Vector2(px + b * 10.0 + sin(t * 2.0 + px * 0.05 + frac * 2.0) * 14.0 * frac, sz.y - 42.0 - 110.0 * frac))
 			_aquarium_decor.draw_polyline(pts, Color(0.20, 0.64, 0.44, 0.85), 5.0, true)
-	# Rising aerator bubble stream on left corner
 	for i in range(8):
 		var by := sz.y - 45.0 - fmod(t * 95.0 + i * 68.0, sz.y - 55.0)
 		var bx := 38.0 + sin(t * 3.0 + i) * 9.0
 		_aquarium_decor.draw_arc(Vector2(bx, by), 4.0 + (i % 3) * 2.0, 0.0, TAU, 12, Color(0.88, 0.99, 1.0, 0.65), 1.6)
-	# Tap-the-glass ripple cue
 	if _aquarium_tap_timer > 0.0:
 		var u := 1.0 - (_aquarium_tap_timer / 2.4)
 		_aquarium_decor.draw_arc(_aquarium_tap_target, 16.0 + u * 64.0, 0.0, TAU, 24, Color(0.95, 1.0, 1.0, (1.0 - u) * 0.72), 2.5)

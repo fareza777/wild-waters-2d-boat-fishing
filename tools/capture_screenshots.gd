@@ -105,15 +105,36 @@ func _capture_all() -> void:
 	await _wait_frames(12)
 	await _snap("06_fishpedia_light_mode.png")
 
-	# 7. Live Personal Aquarium Showcase
+	# 7. Live Personal Aquarium Showcase (with horizontal swipe controls!)
 	main_inst.modals.open_aquarium()
 	await _wait_frames(18)
 	await _snap("07_personal_aquarium.png")
 
-	# 8. Settings & About (with Remove Ads USD 4.99 cleanly inside Settings!)
+	# 8. Settings & About
 	main_inst.modals.open_settings_and_about()
 	await _wait_frames(12)
 	await _snap("08_boats_shop.png")
+
+	# 9-13. Full Modal Text-Overlap Audit Shots
+	main_inst.modals.open_daily_rewards()
+	await _wait_frames(10)
+	await _snap("09_daily_missions.png")
+
+	main_inst.modals.open_shop(0)
+	await _wait_frames(10)
+	await _snap("10_shop_gear.png")
+
+	main_inst.modals.open_shop(2)
+	await _wait_frames(10)
+	await _snap("11_shop_lures.png")
+
+	main_inst.modals.open_biomes()
+	await _wait_frames(10)
+	await _snap("12_biomes.png")
+
+	main_inst.modals.open_achievements()
+	await _wait_frames(10)
+	await _snap("13_achievements.png")
 
 	# Restore clean fresh user save so player starts fresh
 	main_inst.queue_free()

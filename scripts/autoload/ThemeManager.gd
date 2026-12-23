@@ -174,11 +174,13 @@ func _build_theme(theme_id: String) -> Theme:
 	t.set_color("font_color", "Label", p["text_primary"])
 	t.set_color("default_color", "RichTextLabel", p["text_primary"])
 
-	# Default Tactile Button (Warm Cream Parchment with crisp 3D wood bevel)
+	# Default Tactile Button (Warm Cream Parchment with crisp 3D wood bevel + clean icon cap)
 	if font_bold != null:
 		t.set_font("font", "Button", font_bold)
-	t.set_font_size("font_size", "Button", 20)
-	t.set_stylebox("normal", "Button", make_bevel_button(p["bg_card"], p["border_dark"], 18, 16, 10))
+	t.set_font_size("font_size", "Button", 19)
+	t.set_constant("icon_max_width", "Button", 34)
+	t.set_constant("h_separation", "Button", 10)
+	t.set_stylebox("normal", "Button", make_bevel_button(p["bg_card"], p["border_dark"], 18, 14, 10))
 	t.set_stylebox("hover", "Button", make_bevel_button(p["bg_card_alt"], p["accent"], 18, 16, 10))
 	t.set_stylebox("pressed", "Button", make_bevel_button_pressed(p["bg_card_alt"], p["accent"], 18, 16, 10))
 	t.set_stylebox("disabled", "Button", make_bevel_button(p["bg_card_alt"].darkened(0.05), p["border"], 18, 16, 10))
@@ -254,6 +256,7 @@ func style_danger_button(btn: Button, radius: int = 20) -> void:
 func style_circle_medallion(btn: Button, bg: Color, bevel: Color, diameter: int = 64) -> void:
 	btn.custom_minimum_size = Vector2(diameter, diameter)
 	var r := diameter / 2
+	btn.add_theme_constant_override("icon_max_width", diameter - 22)
 	btn.add_theme_stylebox_override("normal", make_bevel_button(bg, bevel, r, 10, 10))
 	btn.add_theme_stylebox_override("hover", make_bevel_button(bg.lightened(0.06), bevel, r, 10, 10))
 	btn.add_theme_stylebox_override("pressed", make_bevel_button_pressed(bg, bevel, r, 10, 10))
