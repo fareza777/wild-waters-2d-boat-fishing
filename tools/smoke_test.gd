@@ -77,6 +77,8 @@ func _run_tests() -> void:
 	await process_frame
 	modals.open_settings_and_about()
 	await process_frame
+	modals.open_harbor_dock(true)
+	await process_frame
 	modals.close_modal()
 	print("[PASS] All 10 modals built & switched cleanly")
 

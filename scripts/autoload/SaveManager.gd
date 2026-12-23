@@ -10,6 +10,8 @@ signal mission_completed(mission: Dictionary)
 signal entitlement_changed(remove_ads: bool)
 signal aquarium_changed()
 signal traps_changed()
+signal cooler_changed()
+signal bounty_completed(bounty: Dictionary)
 
 const SAVE_PATH := "user://wild_waters_save.json"
 const SAVE_TMP := "user://wild_waters_save.tmp"
@@ -17,6 +19,13 @@ const SAVE_BAK := "user://wild_waters_save.bak"
 const SAVE_SALT := "WW_F7_DEV_INTEGRITY_2026_V1"
 const MAX_AQUARIUM_FISH := 12
 const MAX_OFFLINE_HOURS := 8.0
+
+const BOAT_PAINTS := [
+	{"id": "classic", "name": "Classic Natural", "cost": 0, "tint": "#FFFFFF"},
+	{"id": "seafoam", "name": "Seafoam Mint", "cost": 350, "tint": "#C8F5EA"},
+	{"id": "ochre", "name": "Sunset Ochre", "cost": 550, "tint": "#FFE0B2"},
+	{"id": "navy", "name": "Harbor Cobalt", "cost": 850, "tint": "#C9DCFF"},
+]
 
 var data: Dictionary = {}
 
@@ -42,7 +51,17 @@ func _default_data() -> Dictionary:
 		"equipped_lure": "earthworm",
 		"fishpedia": {}, # species_id -> {count, best_kg, best_cm, morphs: []}
 		"aquarium": [],  # Array of catch dicts (max 12)
+		"cooler": [],    # Boat Keepnet / Cooler box for Harbor bulk selling!
 		"traps": [],     # Array of {biome_id, deployed_at, tier}
+		"boat_cosmetics": {
+			"owned_paints": ["classic"],
+			"equipped_paint": "classic",
+			"brass_lantern": false
+		},
+		"specimen_bounty": {
+			"ymd": "",
+			"data": {}
+		},
 		"stats": {
 			"total_casts": 0,
 			"total_catches": 0,
@@ -51,6 +70,7 @@ func _default_data() -> Dictionary:
 			"morph_catches": 0,
 			"legendary_catches": 0,
 			"trap_catches": 0,
+			"bounties_completed": 0,
 			"total_earned": 0
 		},
 		"achievements_claimed": [],
@@ -495,3 +515,136 @@ func claim_daily_mission(index: int) -> int:
 	var rew := int(m["reward"])
 	add_coins(rew)
 	return rew
+
+
+# ==================== BOAT COOLER / KEEPNET & HARBOR BULK SELL ====================
+func get_cooler_capacity() -> int:
+	var tier := get_gear_level("boats")
+	return [6, 9, 12, 16][clampi(tier, 0, 3)]
+
+
+func add_to_cooler(catch_item: Dictionary) -> bool:
+	var cooler: Array = data.get("cooler", [])
+	if cooler.size() >= get_cooler_capacity():
+		return false
+	cooler.append(catch_item.duplicate(true))
+	data["cooler"] = cooler
+	save_game()
+	cooler_changed.emit()
+	return true
+
+
+func get_cooler_total_value(at_pier: bool = true) -> Dictionary:
+	var cooler: Array = data.get("cooler", [])
+	var base_sum := 0
+	for c in cooler:
+		base_sum += int(c.get("value", 15))
+	var bonus_pct := 0.20 if (at_pier and cooler.size() >= 3) else (0.10 if (at_pier and cooler.size() >= 1) else 0.0)
+	var bonus_coins := int(round(float(base_sum) * bonus_pct))
+	return {"count": cooler.size(), "base": base_sum, "bonus": bonus_coins, "total": base_sum + bonus_coins, "bonus_pct": int(bonus_pct * 100)}
+
+
+func sell_all_cooler(at_pier: bool = true) -> Dictionary:
+	var summary := get_cooler_total_value(at_pier)
+	if int(summary["count"]) <= 0:
+		return summary
+	data["cooler"] = []
+	add_coins(int(summary["total"]))
+	cooler_changed.emit()
+	return summary
+
+
+# ==================== SPECIMEN BOUNTY (FIELD RESEARCH) ====================
+func get_specimen_bounty() -> Dictionary:
+	var today := get_today_ymd()
+	var sb: Dictionary = data.get("specimen_bounty", {})
+	if String(sb.get("ymd", "")) != today or (sb.get("data", {}) as Dictionary).is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = (today + "_bounty").hash()
+		var templates := [
+			{"title": "Trophy Field Sample", "desc": "Land any Trophy or Giant fish", "kind": "trophy", "min_kg": 0.0, "reward": 420, "done": false, "claimed": false},
+			{"title": "Heavyweight Specimen", "desc": "Catch any fish weighing 3.0 kg or more", "kind": "weight", "min_kg": 3.0, "reward": 380, "done": false, "claimed": false},
+			{"title": "Rare Natural Variant", "desc": "Land an Uncommon, Rare, or Legendary species", "kind": "rarity", "min_kg": 0.0, "reward": 360, "done": false, "claimed": false},
+			{"title": "Deep-Column Study", "desc": "Land any fish weighing 1.8 kg+ in Deep water", "kind": "deep_weight", "min_kg": 1.8, "reward": 450, "done": false, "claimed": false},
+		]
+		var picked: Dictionary = templates[rng.randi() % templates.size()].duplicate(true)
+		data["specimen_bounty"] = {"ymd": today, "data": picked}
+		save_game()
+	return data["specimen_bounty"]["data"]
+
+
+func check_specimen_bounty(catch_item: Dictionary, depth_zone: String) -> bool:
+	var b := get_specimen_bounty()
+	if bool(b.get("done", false)):
+		return false
+	var matched := false
+	match String(b.get("kind", "")):
+		"trophy":
+			matched = String(catch_item.get("size_tier", "")) in ["Trophy", "Giant"]
+		"weight":
+			matched = float(catch_item.get("weight_kg", 0.0)) >= float(b.get("min_kg", 3.0))
+		"rarity":
+			matched = String(catch_item.get("rarity", "Common")) in ["Uncommon", "Rare", "Legendary"]
+		"deep_weight":
+			matched = depth_zone == "Deep" and float(catch_item.get("weight_kg", 0.0)) >= float(b.get("min_kg", 1.8))
+	if matched:
+		b["done"] = true
+		data["stats"]["bounties_completed"] = int(data["stats"].get("bounties_completed", 0)) + 1
+		save_game()
+		bounty_completed.emit(b)
+	return matched
+
+
+func claim_specimen_bounty() -> int:
+	var b := get_specimen_bounty()
+	if not bool(b.get("done", false)) or bool(b.get("claimed", false)):
+		return 0
+	b["claimed"] = true
+	var rew := int(b.get("reward", 400))
+	add_coins(rew)
+	return rew
+
+
+# ==================== BOAT CUSTOMIZATION (DIRECT COIN PURCHASE, ZERO GACHA) ====================
+func get_boat_paint_tint() -> Color:
+	var eq := String(data["boat_cosmetics"].get("equipped_paint", "classic"))
+	for p in BOAT_PAINTS:
+		if String(p["id"]) == eq:
+			return Color(String(p["tint"]))
+	return Color.WHITE
+
+
+func buy_or_equip_boat_paint(paint_id: String) -> bool:
+	var cos: Dictionary = data["boat_cosmetics"]
+	var owned: Array = cos.get("owned_paints", ["classic"])
+	if paint_id in owned:
+		cos["equipped_paint"] = paint_id
+		save_game()
+		gear_changed.emit()
+		return true
+	for p in BOAT_PAINTS:
+		if String(p["id"]) == paint_id:
+			if not spend_coins(int(p["cost"])):
+				return false
+			owned.append(paint_id)
+			cos["owned_paints"] = owned
+			cos["equipped_paint"] = paint_id
+			save_game()
+			gear_changed.emit()
+			return true
+	return false
+
+
+func has_brass_lantern() -> bool:
+	return bool(data["boat_cosmetics"].get("brass_lantern", false))
+
+
+func buy_brass_lantern() -> bool:
+	if has_brass_lantern():
+		return true
+	if not spend_coins(450):
+		return false
+	data["boat_cosmetics"]["brass_lantern"] = true
+	save_game()
+	gear_changed.emit()
+	return true

@@ -109,6 +109,7 @@ func reopen_current() -> void:
 		"daily": open_daily_rewards()
 		"achievements": open_achievements()
 		"settings": open_settings_and_about()
+		"harbor": open_harbor_dock(true)
 		"onboarding": open_onboarding(_onboarding_step)
 
 
@@ -396,16 +397,33 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	row1.add_child(dbl_btn)
 
 	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 12)
+	row2.add_theme_constant_override("separation", 8)
 	root.add_child(row2)
+
+	var cooler_cnt: int = (SaveManager.data.get("cooler", []) as Array).size()
+	var cooler_cap: int = SaveManager.get_cooler_capacity()
+	var cool_btn := Button.new()
+	cool_btn.text = "Cooler (%d/%d)" % [cooler_cnt, cooler_cap]
+	cool_btn.disabled = cooler_cnt >= cooler_cap
+	cool_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cool_btn.custom_minimum_size = Vector2(0, 54)
+	cool_btn.add_theme_font_size_override("font_size", 16)
+	cool_btn.pressed.connect(func():
+		if SaveManager.add_to_cooler(_pending_catch):
+			AudioManager.play_sfx("plop")
+			MonetizationManager.toast_requested.emit("Stored in Boat Cooler! Sell at Harbor Pier for +20%!")
+			close_modal()
+	)
+	row2.add_child(cool_btn)
 
 	var aq_btn := Button.new()
 	var aq_full: bool = (SaveManager.data["aquarium"] as Array).size() >= SaveManager.MAX_AQUARIUM_FISH
-	aq_btn.text = "Tank Full" if aq_full else "Keep in Tank"
+	aq_btn.text = "Tank Full" if aq_full else "Tank"
 	aq_btn.icon = ThemeManager.get_icon("tank")
 	aq_btn.disabled = aq_full
 	aq_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	aq_btn.custom_minimum_size = Vector2(0, 56)
+	aq_btn.custom_minimum_size = Vector2(0, 54)
+	aq_btn.add_theme_font_size_override("font_size", 16)
 	aq_btn.pressed.connect(func():
 		if SaveManager.add_to_aquarium(_pending_catch):
 			AudioManager.play_sfx("plop")
@@ -415,10 +433,11 @@ func open_catch_result(catch_item: Dictionary, record_info: Dictionary) -> void:
 	row2.add_child(aq_btn)
 
 	var share_btn := Button.new()
-	share_btn.text = "Share Card"
+	share_btn.text = "Share"
 	share_btn.icon = ThemeManager.get_icon("share")
 	share_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	share_btn.custom_minimum_size = Vector2(0, 56)
+	share_btn.custom_minimum_size = Vector2(0, 54)
+	share_btn.add_theme_font_size_override("font_size", 16)
 	share_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_tap")
 		MonetizationManager.generate_and_share_catch_card(_pending_catch)
@@ -1357,6 +1376,135 @@ func open_settings_and_about() -> void:
 		MonetizationManager.toast_requested.emit("Link copied!")
 	)
 	sr_row.add_child(share_g)
+
+
+# ==================== 11. HARBOR PIER, BOAT COOLER, SPECIMEN BOUNTY & BOAT PAINT ====================
+func open_harbor_dock(at_pier: bool = true) -> void:
+	var root := _begin_modal("harbor", "Harbor Pier & Market" if at_pier else "Boat Cooler & Outfitting", "map", 668, 960)
+	var scroll := _make_vscroll()
+	root.add_child(scroll)
+	var v := _make_touch_vbox(14)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(v)
+
+	# 1. Boat Cooler Bulk Fish Sale Card
+	var summary := SaveManager.get_cooler_total_value(at_pier)
+	var cap := SaveManager.get_cooler_capacity()
+	var cool_card := _make_touch_card()
+	v.add_child(cool_card)
+	var cv := _make_touch_vbox(8)
+	cool_card.add_child(cv)
+	cv.add_child(ThemeManager.make_bold_label("Boat Cooler (%d / %d Fish)" % [int(summary["count"]), cap], 21, ThemeManager.palette()["accent"]))
+	var c_sub := "Harbor Bulk Bonus: +%d%% (+%d extra Coins)!" % [int(summary["bonus_pct"]), int(summary["bonus"])] if at_pier else "Sail to the Wooden Harbor Pier on the left for +20% Bulk Bonus!"
+	var c_sl := ThemeManager.make_bold_label(c_sub, 15, ThemeManager.palette()["text_secondary"])
+	c_sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cv.add_child(c_sl)
+
+	var sell_all := Button.new()
+	sell_all.custom_minimum_size = Vector2(0, 58)
+	sell_all.add_theme_font_size_override("font_size", 20)
+	sell_all.disabled = int(summary["count"]) == 0
+	sell_all.text = "SELL ALL COOLER • +%d" % int(summary["total"]) if int(summary["count"]) > 0 else "Cooler Empty — Store Catches!"
+	if int(summary["count"]) > 0:
+		sell_all.icon = ThemeManager.get_icon("coin")
+		ThemeManager.style_primary_button(sell_all, 18)
+	sell_all.pressed.connect(func():
+		var res := SaveManager.sell_all_cooler(at_pier)
+		AudioManager.play_sfx("coin")
+		MonetizationManager.toast_requested.emit("Sold %d fish for +%d Coins!" % [int(res["count"]), int(res["total"])])
+		open_harbor_dock(at_pier)
+	)
+	cv.add_child(sell_all)
+
+	# 2. Harbor Naturalist Specimen Bounty Card
+	var bounty := SaveManager.get_specimen_bounty()
+	var b_card := _make_touch_card()
+	b_card.add_theme_stylebox_override("panel", ThemeManager.make_card_style(Color("#FFF5E0"), ThemeManager.palette()["accent_warm"], ThemeManager.palette()["accent_warm_dark"], 18, 14))
+	v.add_child(b_card)
+	var bv := _make_touch_vbox(8)
+	b_card.add_child(bv)
+	var b_top := _make_touch_hbox(8)
+	bv.add_child(b_top)
+	var bt := ThemeManager.make_bold_label("Field Bounty: " + String(bounty["title"]), 19, Color("#7A420A"))
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b_top.add_child(bt)
+	b_top.add_child(_make_chip("+%d" % int(bounty["reward"]), ThemeManager.palette()["accent_warm"]))
+	var bd := ThemeManager.make_bold_label(String(bounty["desc"]), 16, ThemeManager.palette()["text_secondary"])
+	bd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bv.add_child(bd)
+	var b_btn := Button.new()
+	b_btn.custom_minimum_size = Vector2(0, 50)
+	if bool(bounty.get("claimed", false)):
+		b_btn.text = "BOUNTY CLAIMED ✓"
+		b_btn.disabled = true
+	elif bool(bounty.get("done", false)):
+		b_btn.text = "CLAIM BOUNTY (+%d)" % int(bounty["reward"])
+		b_btn.icon = ThemeManager.get_icon("coin")
+		ThemeManager.style_warm_button(b_btn, 16)
+		b_btn.pressed.connect(func():
+			SaveManager.claim_specimen_bounty()
+			AudioManager.play_sfx("coin")
+			open_harbor_dock(at_pier)
+		)
+	else:
+		b_btn.text = "In Progress — Catch Matching Specimen"
+		b_btn.disabled = true
+	bv.add_child(b_btn)
+
+	# 3. Boat Hull Paint & Brass Lantern Workshop (Direct Coin Purchase — Zero Gacha!)
+	var w_card := _make_touch_card()
+	v.add_child(w_card)
+	var wv := _make_touch_vbox(10)
+	w_card.add_child(wv)
+	wv.add_child(ThemeManager.make_bold_label("Boat Paint & Brass Lantern", 20, ThemeManager.palette()["accent"]))
+
+	var paint_grid := GridContainer.new()
+	paint_grid.columns = 2
+	paint_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	paint_grid.add_theme_constant_override("h_separation", 8)
+	paint_grid.add_theme_constant_override("v_separation", 8)
+	wv.add_child(paint_grid)
+
+	var owned_p: Array = SaveManager.data["boat_cosmetics"].get("owned_paints", ["classic"])
+	var eq_p := String(SaveManager.data["boat_cosmetics"].get("equipped_paint", "classic"))
+	for p_item in SaveManager.BOAT_PAINTS:
+		var pid: String = p_item["id"]
+		var pb := Button.new()
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pb.custom_minimum_size = Vector2(0, 50)
+		pb.add_theme_font_size_override("font_size", 16)
+		if pid == eq_p:
+			pb.text = String(p_item["name"]) + " ✓"
+			ThemeManager.style_primary_button(pb, 14)
+		elif pid in owned_p:
+			pb.text = String(p_item["name"])
+		else:
+			pb.text = "%s (%d)" % [String(p_item["name"]), int(p_item["cost"])]
+			pb.disabled = SaveManager.get_coins() < int(p_item["cost"])
+		pb.pressed.connect(func():
+			if SaveManager.buy_or_equip_boat_paint(pid):
+				AudioManager.play_sfx("coin")
+				open_harbor_dock(at_pier)
+		)
+		paint_grid.add_child(pb)
+
+	var lant_btn := Button.new()
+	lant_btn.custom_minimum_size = Vector2(0, 54)
+	if SaveManager.has_brass_lantern():
+		lant_btn.text = "Brass Expedition Lantern Active ✓ (+15% Night Bite)"
+		lant_btn.disabled = true
+	else:
+		lant_btn.text = "Brass Night Lantern (450 Coins • +15% Night Bite)"
+		lant_btn.icon = ThemeManager.get_icon("coin")
+		lant_btn.disabled = SaveManager.get_coins() < 450
+		ThemeManager.style_warm_button(lant_btn, 16)
+		lant_btn.pressed.connect(func():
+			if SaveManager.buy_brass_lantern():
+				AudioManager.play_sfx("coin")
+				open_harbor_dock(at_pier)
+		)
+	wv.add_child(lant_btn)
 
 
 func _draw_aquarium_decor() -> void:

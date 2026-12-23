@@ -136,6 +136,21 @@ func _capture_all() -> void:
 	await _wait_frames(10)
 	await _snap("13_achievements.png")
 
+	# 14. Harbor Pier & Market Modal (Cooler, Specimen Bounty & Boat Paint!)
+	sm.add_to_cooler(sample_catch)
+	main_inst.modals.open_harbor_dock(true)
+	await _wait_frames(10)
+	await _snap("14_harbor_pier_modal.png")
+
+	# 15. Physical Wooden Harbor Pier with Boat Docked + Night Lantern + Diorama Foreground!
+	main_inst.modals.close_modal()
+	world.load_biome("emerald_river")
+	world.boat_x = 390.0
+	world.time_index = 2 # Dusk warm lantern!
+	world._compute_environment_targets(true)
+	await _wait_frames(20)
+	await _snap("15_harbor_pier_world.png")
+
 	# Restore clean fresh user save so player starts fresh
 	main_inst.queue_free()
 	await _wait_frames(4)

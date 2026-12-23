@@ -14,6 +14,9 @@ var _biome_lbl: Label
 var _weather_icon: TextureRect
 var _coins_lbl: Label
 var _lure_quick_btn: Button
+var _cooler_pill_btn: Button
+var _dock_pier_btn: Button
+var _danger_vignette: ColorRect
 var _daily_btn: Button
 var _sailing_dock: Control
 var _lure_pill: PanelContainer
@@ -57,12 +60,18 @@ func _ready() -> void:
 	world.environment_changed.connect(_on_environment_changed)
 	world.lure_depth_updated.connect(_on_lure_depth_updated)
 	world.duel_updated.connect(_on_duel_updated)
+	world.near_pier_changed.connect(_on_near_pier_changed)
 	world.fish_caught.connect(_on_fish_caught)
 	world.fish_escaped.connect(_on_fish_escaped)
 	world.status_banner_requested.connect(show_toast)
 
 	SaveManager.coins_changed.connect(_update_coins)
 	SaveManager.gear_changed.connect(_refresh_quick_lure_label)
+	SaveManager.cooler_changed.connect(_refresh_cooler_pill)
+	SaveManager.bounty_completed.connect(func(b: Dictionary):
+		AudioManager.play_sfx("catch")
+		show_toast("Bounty Ready: %s! Visit Harbor Pier!" % String(b["title"]))
+	)
 	SaveManager.achievement_unlocked.connect(func(ach: Dictionary):
 		AudioManager.play_sfx("catch")
 		show_toast("Award: %s (+%d)" % [String(ach["title"]), int(ach["reward"])])
@@ -78,6 +87,7 @@ func _ready() -> void:
 	_apply_hud_theme()
 	_update_coins(SaveManager.get_coins())
 	_refresh_quick_lure_label()
+	_refresh_cooler_pill()
 	_on_environment_changed(world.get_time_name(), world.get_weather_name(), String(world.current_biome.get("name", "Emerald River")))
 	_on_fishing_state_changed("SAILING")
 
@@ -97,6 +107,13 @@ func _check_startup_modals() -> void:
 
 
 func _build_hud() -> void:
+	# Subtle Crimson Danger Tension Vignette (visible ONLY when tension enters red zone!)
+	_danger_vignette = ColorRect.new()
+	_danger_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_danger_vignette.color = Color(0.88, 0.16, 0.14, 0.0)
+	_danger_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_layer.add_child(_danger_vignette)
+
 	safe_root = MarginContainer.new()
 	safe_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -209,6 +226,13 @@ func _build_hud() -> void:
 	sub_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_row.add_child(sub_sp)
 
+	_cooler_pill_btn = Button.new()
+	_cooler_pill_btn.text = "Cooler: 0/6"
+	_cooler_pill_btn.custom_minimum_size = Vector2(0, 44)
+	_cooler_pill_btn.add_theme_font_size_override("font_size", 16)
+	_cooler_pill_btn.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); modals.open_harbor_dock(world.is_near_pier()))
+	sub_row.add_child(_cooler_pill_btn)
+
 	var toast_center := CenterContainer.new()
 	toast_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(toast_center)
@@ -234,6 +258,19 @@ func _build_hud() -> void:
 	mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_v.add_child(mid_spacer)
+
+	# Floating Harbor Pier Dock Button (pops up when sailing near wooden Harbor Pier!)
+	var pier_center := CenterContainer.new()
+	pier_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_v.add_child(pier_center)
+	_dock_pier_btn = Button.new()
+	_dock_pier_btn.text = "⚓ DOCK AT HARBOR PIER (+20% SELL)"
+	_dock_pier_btn.visible = false
+	_dock_pier_btn.custom_minimum_size = Vector2(470, 62)
+	_dock_pier_btn.add_theme_font_size_override("font_size", 20)
+	ThemeManager.style_warm_button(_dock_pier_btn, 22)
+	_dock_pier_btn.pressed.connect(func(): AudioManager.play_sfx("ui_tap"); modals.open_harbor_dock(true))
+	pier_center.add_child(_dock_pier_btn)
 
 	# Skill-Based AERIAL COUNTER Floating Button!
 	var counter_center := CenterContainer.new()
@@ -414,6 +451,20 @@ func _refresh_quick_lure_label() -> void:
 	var lid := String(SaveManager.data.get("equipped_lure", "earthworm"))
 	var lname := String(GameDatabase.get_lure(lid).get("name", "Earthworm"))
 	_lure_quick_btn.text = "Lure: %s ▾" % lname
+	_refresh_cooler_pill()
+
+
+func _refresh_cooler_pill() -> void:
+	if not is_instance_valid(_cooler_pill_btn):
+		return
+	var cnt: int = (SaveManager.data.get("cooler", []) as Array).size()
+	var cap: int = SaveManager.get_cooler_capacity()
+	_cooler_pill_btn.text = "Harbor • %d/%d" % [cnt, cap]
+
+
+func _on_near_pier_changed(is_near: bool) -> void:
+	if is_instance_valid(_dock_pier_btn):
+		_dock_pier_btn.visible = is_near and world.fishing_state == "SAILING"
 
 
 func _apply_safe_area_margins() -> void:
@@ -518,6 +569,11 @@ func _on_fishing_state_changed(st: String) -> void:
 	_sonar_btn.visible = sailing or st == "LURE_ACTIVE"
 	_sailing_dock.visible = sailing
 	_lure_quick_btn.visible = sailing
+	_cooler_pill_btn.visible = sailing
+	if is_instance_valid(_dock_pier_btn):
+		_dock_pier_btn.visible = sailing and world.is_near_pier()
+	if st != "REEL_DUEL" and is_instance_valid(_danger_vignette):
+		_danger_vignette.color.a = 0.0
 	_lure_pill.visible = (st == "LURE_ACTIVE")
 	_sink_btn.visible = (st == "LURE_ACTIVE")
 	_duel_panel.visible = (st == "REEL_DUEL")
@@ -579,6 +635,9 @@ func _on_duel_updated(tension_v: float, s_min: float, s_max: float, progress: fl
 	_safe_zone_rect.size.x = maxf(34.0, (s_max - s_min) * w)
 	_tension_needle.position.x = clampf(tension_v * w - 5.0, 0.0, w - 10.0)
 	_progress_bar.value = progress
+	if is_instance_valid(_danger_vignette):
+		var danger := clampf((tension_v - s_max) / maxf(0.08, 1.0 - s_max), 0.0, 1.0)
+		_danger_vignette.color.a = danger * (0.22 + 0.08 * sin(Time.get_ticks_msec() * 0.02))
 
 
 func _on_fish_caught(catch_item: Dictionary, record_info: Dictionary) -> void:
